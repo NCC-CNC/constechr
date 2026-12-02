@@ -1,5 +1,22 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr 0.4.1
+
+A patch release that fixes folder creation on Windows (#154). Tools
+install it with `pak::pak("NCC-CNC/constechr@v0.4.1")`. No function's
+results or arguments change.
+
+## Bug fixes
+
+- `create_wtw_project_folder()`, and the functions that create the folders
+  they write to, now accept a Windows path with doubled backslashes, such
+  as a `project_dir` read from wtw-data-prep2's `setup.toml` (#154).
+  Recursive `dir.create()` failed on these paths, so the folders could not
+  be created. Repeated separators are now collapsed before a folder is
+  created, on Windows only.
+- When `create_wtw_project_folder()` cannot create a folder, its error now
+  gives the system's reason as well as the folder.
+
 # constechr 0.4.0
 
 Adds `geodesic_boundary_matrix()` (#149). Tools install it with

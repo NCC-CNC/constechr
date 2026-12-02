@@ -535,7 +535,10 @@ extract_wtw_natdata <- function(natdata_dir, project_dir,
 #'
 #' @section Method:
 #' `project_dir`, then each folder of `folders` in order, is created with
-#' [dir.create()] (`recursive = TRUE`) unless it exists. Existing folders
+#' [dir.create()] (`recursive = TRUE`) unless it exists. On Windows,
+#' repeated separators in a path (such as the doubled backslashes of a
+#' path read from a TOML file) are collapsed to one before the folder is
+#' created, as recursive [dir.create()] fails on them. Existing folders
 #' and the files in them are kept as they are, as wtw-data-prep2 does, so
 #' calling it on an existing project only adds the folders that are
 #' missing. Nothing is written or removed, and no file is created.
@@ -543,7 +546,8 @@ extract_wtw_natdata <- function(natdata_dir, project_dir,
 #' Arguments are checked before any folder is created: a folder path that
 #' is absolute, empty or `NA`, or that names an existing file, is an error.
 #' If a folder cannot be created (for example, without permission), the
-#' error names it, and the folders already created are kept.
+#' error names it and gives the system's reason, and the folders already
+#' created are kept.
 #'
 #' With the defaults, the folders are those of wtw-data-prep2's step 01
 #' (`create_project_folder()`): the same 32 folders inside `project_dir`.
@@ -599,14 +603,23 @@ create_wtw_project_folder <- function(project_dir,
   }
 
   for (path in c(project_dir, paths)) {
+    reason <- character(0)
     if (!dir.exists(path)) {
-      dir.create(path, recursive = TRUE, showWarnings = FALSE)
+      withCallingHandlers(
+        dir.create(collapse_separators(path), recursive = TRUE),
+        warning = function(w) {
+          reason <<- c(reason, conditionMessage(w))
+          invokeRestart("muffleWarning")
+        }
+      )
     }
     if (!dir.exists(path)) {
-      cli::cli_abort(
-        "The folder {.file {path}} could not be created.",
-        call = call
-      )
+      msg <- "The folder {.file {path}} could not be created."
+      if (length(reason) > 0) {
+        reason <- paste(reason, collapse = "; ")
+        msg <- c(msg, "x" = "{reason}")
+      }
+      cli::cli_abort(msg, call = call)
     }
   }
   invisible(paths)
