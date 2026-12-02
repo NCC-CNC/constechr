@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,9 +29,19 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.4.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.4.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.4.1" id="constechr-041">constechr 0.4.1<a class="anchor" aria-label="anchor" href="#constechr-041"></a></h2>
+<p>A patch release that fixes folder creation on Windows (<a href="https://github.com/NCC-CNC/constechr/issues/154" class="external-link">#154</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.4.1")</code>. No function’s results or arguments change.</p>
+<div class="section level3">
+<h3 id="bug-fixes-0-4-1">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-4-1"></a></h3>
+<ul><li>
+<code><a href="../reference/create_wtw_project_folder.html">create_wtw_project_folder()</a></code>, and the functions that create the folders they write to, now accept a Windows path with doubled backslashes, such as a <code>project_dir</code> read from wtw-data-prep2’s <code>setup.toml</code> (<a href="https://github.com/NCC-CNC/constechr/issues/154" class="external-link">#154</a>). Recursive <code><a href="https://rdrr.io/r/base/files2.html" class="external-link">dir.create()</a></code> failed on these paths, so the folders could not be created. Repeated separators are now collapsed before a folder is created, on Windows only.</li>
+<li>When <code><a href="../reference/create_wtw_project_folder.html">create_wtw_project_folder()</a></code> cannot create a folder, its error now gives the system’s reason as well as the folder.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.4.0" id="constechr-040">constechr 0.4.0<a class="anchor" aria-label="anchor" href="#constechr-040"></a></h2>
 <p>Adds <code><a href="../reference/geodesic_boundary_matrix.html">geodesic_boundary_matrix()</a></code> (<a href="https://github.com/NCC-CNC/constechr/issues/149" class="external-link">#149</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.4.0")</code>. A minor release, since it adds a function (ADR 0004); no existing function’s results or arguments change. v0.3.1 was never released.</p>

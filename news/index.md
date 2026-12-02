@@ -1,5 +1,27 @@
 # Changelog
 
+## constechr 0.4.1
+
+A patch release that fixes folder creation on Windows
+([\#154](https://github.com/NCC-CNC/constechr/issues/154)). Tools
+install it with `pak::pak("NCC-CNC/constechr@v0.4.1")`. No function’s
+results or arguments change.
+
+### Bug fixes
+
+- [`create_wtw_project_folder()`](https://ncc-cnc.github.io/constechr/reference/create_wtw_project_folder.md),
+  and the functions that create the folders they write to, now accept a
+  Windows path with doubled backslashes, such as a `project_dir` read
+  from wtw-data-prep2’s `setup.toml`
+  ([\#154](https://github.com/NCC-CNC/constechr/issues/154)). Recursive
+  [`dir.create()`](https://rdrr.io/r/base/files2.html) failed on these
+  paths, so the folders could not be created. Repeated separators are
+  now collapsed before a folder is created, on Windows only.
+- When
+  [`create_wtw_project_folder()`](https://ncc-cnc.github.io/constechr/reference/create_wtw_project_folder.md)
+  cannot create a folder, its error now gives the system’s reason as
+  well as the folder.
+
 ## constechr 0.4.0
 
 Adds

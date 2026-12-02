@@ -51,15 +51,20 @@ into `/`, in the order of `folders` without repeats (`character(0)` when
 
 `project_dir`, then each folder of `folders` in order, is created with
 [`dir.create()`](https://rdrr.io/r/base/files2.html)
-(`recursive = TRUE`) unless it exists. Existing folders and the files in
-them are kept as they are, as wtw-data-prep2 does, so calling it on an
-existing project only adds the folders that are missing. Nothing is
-written or removed, and no file is created.
+(`recursive = TRUE`) unless it exists. On Windows, repeated separators
+in a path (such as the doubled backslashes of a path read from a TOML
+file) are collapsed to one before the folder is created, as recursive
+[`dir.create()`](https://rdrr.io/r/base/files2.html) fails on them.
+Existing folders and the files in them are kept as they are, as
+wtw-data-prep2 does, so calling it on an existing project only adds the
+folders that are missing. Nothing is written or removed, and no file is
+created.
 
 Arguments are checked before any folder is created: a folder path that
 is absolute, empty or `NA`, or that names an existing file, is an error.
 If a folder cannot be created (for example, without permission), the
-error names it, and the folders already created are kept.
+error names it and gives the system's reason, and the folders already
+created are kept.
 
 With the defaults, the folders are those of wtw-data-prep2's step 01
 (`create_project_folder()`): the same 32 folders inside `project_dir`.
@@ -118,6 +123,6 @@ paths <- create_wtw_project_folder(
   file.path(tempdir(), "other_layout"), c("aoi", "rasters/themes")
 )
 paths
-#> [1] "/tmp/RtmpysfmAk/other_layout/aoi"           
-#> [2] "/tmp/RtmpysfmAk/other_layout/rasters/themes"
+#> [1] "/tmp/Rtmp8Jehwu/other_layout/aoi"           
+#> [2] "/tmp/Rtmp8Jehwu/other_layout/rasters/themes"
 ```
