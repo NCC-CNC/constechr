@@ -1611,6 +1611,38 @@ test_that("create_wtw_project_folder() takes any folder list", {
   expect_true(dir.exists(project))
 })
 
+test_that("collapse_separators() collapses repeated separators on Windows", {
+  expect_identical(
+    collapse_separators(
+      c("C:\\\\a\\\\b/c", "C://a//b", "\\\\server\\share\\a", "a/b"),
+      windows = TRUE
+    ),
+    c("C:/a/b/c", "C:/a/b", "\\\\server/share/a", "a/b")
+  )
+  expect_identical(
+    collapse_separators("a\\\\b//c", windows = FALSE), "a\\\\b//c"
+  )
+})
+
+test_that("create_wtw_project_folder() takes doubled backslashes on Windows", {
+  # wtw-data-prep2's setup.toml gives project_dir with doubled backslashes
+  # (issue #154); recursive dir.create() failed on them
+  skip_on_os(c("mac", "linux", "solaris"))
+  parent <- tempfile("parent")
+  dir.create(parent)
+  project <- gsub(
+    "\\", "\\\\", file.path(normalizePath(parent), "project"),
+    fixed = TRUE
+  )
+  paths <- create_wtw_project_folder(project, c("aoi", "tifs/themes"))
+  expect_identical(paths, file.path(project, c("aoi", "tifs/themes")))
+  expect_true(all(dir.exists(paths)))
+  expect_identical(
+    folders_below(file.path(parent, "project")),
+    c("aoi", "tifs", "tifs/themes")
+  )
+})
+
 test_that("the WTW functions write into wtw_project_folders()", {
   # The default files of create_wtw_planning_units() and
   # create_dataprep_template() and the default tifs_dir of
