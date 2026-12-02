@@ -848,12 +848,36 @@ check_output_files <- function(paths, source, overwrite, call) {
 
 #' Create a folder, with its parents, if it does not exist
 #'
+#' The folder is created at its path with repeated separators collapsed
+#' ([collapse_separators()]), since recursive [dir.create()] fails on
+#' Windows when a path holds doubled backslashes (issue #154).
+#'
 #' @param path The folder.
 #' @return `path`, invisibly.
 #' @noRd
 create_dir <- function(path) {
   if (!dir.exists(path)) {
-    dir.create(path, recursive = TRUE)
+    dir.create(collapse_separators(path), recursive = TRUE)
   }
   invisible(path)
+}
+
+#' Collapse repeated path separators on Windows
+#'
+#' On Windows, turns each run of `/` and backslashes that follows another
+#' character into one `/`, so `C:\\\\a\\\\b` becomes `C:/a/b`. A run at
+#' the start of the path, as in a UNC path (`\\\\server\\share`), is kept.
+#' Elsewhere a backslash is part of a file name, and a doubled `/` does no
+#' harm, so `path` is returned as it is.
+#'
+#' @param path A character vector of paths.
+#' @param windows `TRUE` to collapse, as on Windows.
+#' @return `path` with repeated separators collapsed.
+#' @noRd
+collapse_separators <- function(path,
+                                windows = .Platform$OS.type == "windows") {
+  if (!windows) {
+    return(path)
+  }
+  gsub("(?<=[^/\\\\])[/\\\\]+", "/", path, perl = TRUE)
 }

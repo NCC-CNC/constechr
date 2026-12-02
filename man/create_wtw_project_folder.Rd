@@ -42,7 +42,10 @@ that step 01 also writes.
 \section{Method}{
 
 \code{project_dir}, then each folder of \code{folders} in order, is created with
-\code{\link[=dir.create]{dir.create()}} (\code{recursive = TRUE}) unless it exists. Existing folders
+\code{\link[=dir.create]{dir.create()}} (\code{recursive = TRUE}) unless it exists. On Windows,
+repeated separators in a path (such as the doubled backslashes of a
+path read from a TOML file) are collapsed to one before the folder is
+created, as recursive \code{\link[=dir.create]{dir.create()}} fails on them. Existing folders
 and the files in them are kept as they are, as wtw-data-prep2 does, so
 calling it on an existing project only adds the folders that are
 missing. Nothing is written or removed, and no file is created.
@@ -50,7 +53,8 @@ missing. Nothing is written or removed, and no file is created.
 Arguments are checked before any folder is created: a folder path that
 is absolute, empty or \code{NA}, or that names an existing file, is an error.
 If a folder cannot be created (for example, without permission), the
-error names it, and the folders already created are kept.
+error names it and gives the system's reason, and the folders already
+created are kept.
 
 With the defaults, the folders are those of wtw-data-prep2's step 01
 (\code{create_project_folder()}): the same 32 folders inside \code{project_dir}.
