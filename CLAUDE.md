@@ -142,11 +142,15 @@ job. `CONTRIBUTING.md` Setup should match.
   says otherwise.
 - When work on a branch is done (pushed and its PR opened), switch the
   working copy back to the branch it was on before, usually `dev`, and pull
-  it. Do not leave the owner on a feature branch.
+  it. Do not leave the owner on a feature branch. Once its PR has merged,
+  delete the local branch (`git branch -D`, since squash merges leave it
+  looking unmerged); GitHub deletes the remote branch on merge.
 - Never open a pull request into `main`, retarget one to `main`, or push to
   `main`, unless the owner asks. `main` changes only by a promotion PR from
   `dev`, usually for a release (ADR 0024). Promotion PRs are not
-  auto-merged: the owner merges them by hand with a merge commit.
+  auto-merged: the owner merges them by hand with a merge commit. A
+  promotion PR body has a "Closes #N" line for each issue it promotes,
+  even when the issue already closed on its merge into `dev`.
 - Conventional Commits (for example `feat: ...`, `fix: ...`, `chore: ...`,
   `docs: ...`).
 - No em dashes in code, comments, docs, commit messages, or user-facing text.
