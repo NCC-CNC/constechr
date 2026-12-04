@@ -42,10 +42,14 @@ reference:
     contents:
       - has_concept("rij")
   - title: NAT_DATA
-    desc: The national template, layer catalogue and 1 km planning units.
+    desc: >
+      The national template, layer catalogue, species spreadsheet and 1 km
+      planning units.
     contents:
       - has_concept("natdata")
   - title: Where To Work projects
-    desc: Project folders, planning units, NAT_DATA extraction and templates.
+    desc: >
+      Project folders, planning units, NAT_DATA extraction, templates and
+      layer metadata.
     contents:
       - has_concept("wtw")

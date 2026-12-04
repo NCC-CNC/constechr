@@ -22,6 +22,28 @@
   values are ignored. It is linear in the number of stored values, with a
   fast path for presence-only matrices. The sparse WTW inputs use it for
   step 04's statistics (ADR 0031).
+- `wtw_layer_metadata()` builds the rows of a Where To Work project's
+  `wtw-metadata.csv` from per-layer statistics (distinct values and
+  maximum), the NAT_DATA catalogue and the species spreadsheet (#161).
+  These are wtw-data-prep2's step 04 rules (`create_wtw_metadata()`),
+  moved here so its standard and sparse formats write the same file;
+  written with `write.csv(row.names = FALSE)` the result is byte-identical
+  to step 04's. A `product_id` column can pick each layer's catalogue row;
+  without it, species layers are matched by folder (birds by season) and
+  others by `wtw_file_name`. A layer with no catalogue or species row is
+  an error naming it. Step 04's colour and label table is the default of
+  its `legends` argument, `wtw_metadata_legends()`, and the habitat goal of
+  0.2 the default of `goals`.
+- `read_natdata_species_metadata()` reads NAT_DATA's
+  `WTW_NAT_SPECIES_METADATA.xlsx`, one data frame per sheet, as step 04
+  read it (#161). It needs readxl, now in `Suggests`.
+
+## Example data
+
+- `inst/extdata/natdata` has a species spreadsheet,
+  `WTW_NAT_SPECIES_METADATA.xlsx`, for its `features.rds`, and its
+  catalogue's two habitat rows now have a `wtw_file_name`, as NAT_DATA's
+  do (#161).
 
 # constechr 0.4.1
 

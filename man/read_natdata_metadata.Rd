@@ -102,6 +102,7 @@ if (requireNamespace("prioritizr", quietly = TRUE)) {
 
 Other natdata:
 \code{\link[=create_1km_grid]{create_1km_grid()}},
-\code{\link[=natdata_template]{natdata_template()}}
+\code{\link[=natdata_template]{natdata_template()}},
+\code{\link[=read_natdata_species_metadata]{read_natdata_species_metadata()}}
 }
 \concept{natdata}

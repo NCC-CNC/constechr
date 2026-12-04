@@ -748,7 +748,20 @@ Use-case functions:
 - `wtw_layer_metadata()` and `read_natdata_species_metadata()`
   (issue #161): step 04's rules (`create_wtw_metadata()`), moved from
   wtw-data-prep2, on per-layer statistics, so both formats write the same
-  `wtw-metadata.csv`.
+  `wtw-metadata.csv`. As built (#161):
+  `wtw_layer_metadata(layers, catalogue, species, legends =
+  wtw_metadata_legends(), goals = c(habitat = "0.2"))`, with `layers`
+  holding `file`, `subdir`, `n_values`, `max` and optionally
+  `product_id`. Species layers are those whose catalogue row has
+  `category` `"species"`, matched by folder (`path`), and by season in the
+  file name where several rows share the folder; the others by
+  `wtw_file_name`. Step 04's colour and label table is
+  `wtw_metadata_legends()`. Written with `write.csv(row.names = FALSE)`,
+  the result is byte-identical to step 04's on wtw-data-prep2's fixture
+  and on 150 layers named from NAT_DATA_20261202's catalogue and species
+  workbook. `read_natdata_species_metadata(natdata_dir, file =
+  "WTW_NAT_SPECIES_METADATA.xlsx")` reads every sheet with readxl
+  (`Suggests`).
 - `extract_wtw_natdata_sparse()` (issue #162): sparse step 03, one rij
   matrix per group in `<project_dir>/rij/`, for an AOI or national.
 - `write_wtw_sparse_project()` (issue #163): sparse step 05, the final
