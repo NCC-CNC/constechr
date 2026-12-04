@@ -68,10 +68,12 @@ becomes \code{NA} in a signed type (32,767.4 in \code{"INT2S"}), although
 cutting it off would give a number the type holds.
 \item \strong{\code{"FLT4S"}}: the nearest single-precision value (as \code{\link[=writeBin]{writeBin()}}
 with \code{size = 4} and \code{\link[=readBin]{readBin()}} give it), so about 7 significant
-digits are kept: 0.1 becomes 0.10000000149011612. A value larger in
-size than the largest single-precision value (about 3.4028235e38)
-becomes \code{Inf} or \code{-Inf}, as GDAL writes it; a value too small in size
-becomes 0.
+digits are kept: 0.1 becomes 0.10000000149011612. Rounding is to the
+nearest (IEEE 754), so a value up to half a step beyond the largest
+single-precision value (3.4028234663852886e38) becomes that value, and
+one further beyond becomes \code{Inf} or \code{-Inf}; a value too small in size
+becomes 0. Older GDAL versions (such as GDAL 3.10) write every value
+beyond the largest as an infinity, so values in that half step differ.
 \item \strong{\code{"FLT8S"}}: values are unchanged.
 \item \strong{Missing values}: \code{NA} and \code{NaN} become \code{NA}, in every type. \code{Inf}
 and \code{-Inf} become \code{NA} in integer types and stay as they are in float

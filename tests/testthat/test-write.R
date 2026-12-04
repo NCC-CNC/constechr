@@ -682,15 +682,16 @@ test_that("values a type cannot hold become NA", {
 
 test_that("FLT4S keeps single precision; FLT8S is unchanged", {
   x <- c(
-    0.1, 1 / 3, 16777217, 3.4028234663852886e38, 3.4028235e38, -1e39,
-    1e-40, 1e-46, Inf, -Inf, NA, NaN
+    0.1, 1 / 3, 16777217, 3.4028234663852886e38, 3.4028235e38,
+    3.4028235677973366e38, -1e39, 1e-40, 1e-46, Inf, -Inf, NA, NaN
   )
   expect_identical(
     convert_to_datatype(x, "FLT4S"),
     c(
       0.10000000149011612, 0.3333333432674408, 16777216,
-      3.4028234663852886e38, Inf, -Inf, 9.9999461011147596e-41, 0, Inf,
-      -Inf, NA, NA
+      # Up to half a step beyond the largest float rounds to it
+      3.4028234663852886e38, 3.4028234663852886e38, Inf, -Inf,
+      9.9999461011147596e-41, 0, Inf, -Inf, NA, NA
     )
   )
   # round_int does not apply to float types
@@ -700,14 +701,16 @@ test_that("FLT4S keeps single precision; FLT8S is unchanged", {
   )
   expect_identical(
     convert_to_datatype(x, "FLT8S", round_int = TRUE),
-    c(x[1:10], NA, NA)
+    c(x[1:11], NA, NA)
   )
 })
 
 # Values that are awkward for some type: halves, values just inside and
 # outside each type's range, NoData values, 64-bit edges, non-finite values
 # and values beyond single precision. 2^63 and 2^64 are left out: terra's
-# conversion of them to INT8S and INT8U is undefined in C++.
+# conversion of them to INT8S and INT8U is undefined in C++. Also left out,
+# 3.4028235e38, just beyond the largest float: GDAL 3.10 writes it as Inf,
+# later versions round it to the largest float (tested above).
 awkward_values <- c(
   0, 0.5, 1.5, 2.5, -0.5, -1.5, -2.5, 0.49999999999999994,
   -0.49999999999999994, 0.7, -0.7, -0.4, -0.6, 1.9999999, 253.6, 254.4,
@@ -716,8 +719,8 @@ awkward_values <- c(
   2^31 - 0.5, 2^31, -2^31 + 1, -2^31 + 0.5, -2^31, 2^32 - 2, 2^32 - 1.5,
   2^32 - 1, 2^52 + 1, 2^53 + 2, 2^63 - 2^10, 2^63 + 2^11, 2^64 - 2^12,
   2^64 - 2^11, 2^64 + 2^20, -2^63 + 2^10, -2^63, -2^63 - 2^11, NA, NaN,
-  Inf, -Inf, 0.1, 1 / 3, 1e10, -1e10, 3.4028234663852886e38, 3.4028235e38,
-  3.5e38, -3.5e38, 1e-40, 1e-46, 16777217
+  Inf, -Inf, 0.1, 1 / 3, 1e10, -1e10, 3.4028234663852886e38,
+  3.4028235677973366e38, 3.5e38, -3.5e38, 1e-40, 1e-46, 16777217
 )
 
 for (datatype in terra_datatypes()) {

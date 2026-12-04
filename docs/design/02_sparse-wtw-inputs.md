@@ -53,7 +53,9 @@ back would give:
 `NCC_SAR_AOH` is `INT2U`, so its 0.1-step values become whole numbers, and
 values below 0.5 become 0. Function: `convert_to_datatype()` (issue #159),
 whose Method section pins the details against a real terra write: a
-`FLT4S` value beyond single precision becomes `Inf` or `-Inf`, not NoData;
+`FLT4S` value beyond single precision becomes `Inf` or `-Inf`, not NoData
+(GDAL 3.10 and later versions differ only within half a step of the
+largest float);
 with `round_int = FALSE` terra checks the range before cutting decimals
 off; and on Windows `terra::round()` rounds 0.49999999999999994 up to 1,
 which the function does not follow.

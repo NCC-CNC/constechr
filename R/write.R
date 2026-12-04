@@ -466,10 +466,12 @@ write_raster_file <- function(x, filename, datatype = NULL, round_int = TRUE,
 #'   cutting it off would give a number the type holds.
 #' - **`"FLT4S"`**: the nearest single-precision value (as [writeBin()]
 #'   with `size = 4` and [readBin()] give it), so about 7 significant
-#'   digits are kept: 0.1 becomes 0.10000000149011612. A value larger in
-#'   size than the largest single-precision value (about 3.4028235e38)
-#'   becomes `Inf` or `-Inf`, as GDAL writes it; a value too small in size
-#'   becomes 0.
+#'   digits are kept: 0.1 becomes 0.10000000149011612. Rounding is to the
+#'   nearest (IEEE 754), so a value up to half a step beyond the largest
+#'   single-precision value (3.4028234663852886e38) becomes that value, and
+#'   one further beyond becomes `Inf` or `-Inf`; a value too small in size
+#'   becomes 0. Older GDAL versions (such as GDAL 3.10) write every value
+#'   beyond the largest as an infinity, so values in that half step differ.
 #' - **`"FLT8S"`**: values are unchanged.
 #' - **Missing values**: `NA` and `NaN` become `NA`, in every type. `Inf`
 #'   and `-Inf` become `NA` in integer types and stay as they are in float
@@ -628,9 +630,10 @@ as_single <- function(x) {
       n = length(i), size = 4
     )
   }
-  # writeBin() rounds a value just beyond the range to the largest float;
-  # GDAL writes anything beyond it as an infinity
-  beyond <- which(abs(x) > datatype_limits("FLT4S")[2])
+  # From half a step beyond the largest float (2^128 - 2^103), the nearest
+  # single-precision value is an infinity; set it rather than rely on C's
+  # conversion of an out-of-range double
+  beyond <- which(abs(x) >= 2^128 - 2^103)
   out[beyond] <- sign(x[beyond]) * Inf
   out[is.na(x)] <- NA_real_
   out
