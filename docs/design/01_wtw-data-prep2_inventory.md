@@ -735,7 +735,8 @@ function's issue.
 
 Building blocks:
 
-- `convert_to_datatype()` (issue #159): values converted to a terra data
+- `convert_to_datatype(x, datatype, round_int = TRUE)` (issue #159):
+  values converted to a terra data
   type exactly as writing a GeoTIFF of that type and reading it back gives
   (integer types round halves away from zero, `FLT4S` keeps single
   precision, values the type cannot hold become NoData).

@@ -129,6 +129,7 @@ align_raster(utm, template)
 template's full grid directly.
 
 Other raster:
+\code{\link[=convert_to_datatype]{convert_to_datatype()}},
 \code{\link[=geodesic_boundary_matrix]{geodesic_boundary_matrix()}},
 \code{\link[=polygonize_raster]{polygonize_raster()}},
 \code{\link[=write_raster_file]{write_raster_file()}},

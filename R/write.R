@@ -417,6 +417,225 @@ write_raster_file <- function(x, filename, datatype = NULL, round_int = TRUE,
   invisible(filename)
 }
 
+#' Convert values to a raster data type
+#'
+#' Returns values exactly as they would be after writing them to a GeoTIFF
+#' of one of terra's data types and reading them back, without writing a
+#' file. Use it where values must match a raster written with
+#' [write_raster_file()] or [write_rasters()] but are kept in memory, such as
+#' an rij matrix that stands in for a set of GeoTIFFs: values with decimals
+#' become whole numbers in an integer type, and values a type cannot hold
+#' become `NA`.
+#'
+#' @param x The values: a numeric vector, a base matrix or array, or a
+#'   sparse matrix (`Matrix::dgCMatrix`), such as an rij matrix.
+#' @param datatype The data type to convert to, one of terra's types:
+#'   `"INT1U"`, `"INT2U"`, `"INT2S"`, `"INT4U"`, `"INT4S"`, `"INT8U"`,
+#'   `"INT8S"`, `"FLT4S"` or `"FLT8S"`.
+#' @param round_int A single logical, as in [write_raster_file()]. `TRUE`
+#'   (the default) rounds values to the nearest whole number, halves away
+#'   from zero, before converting them to an integer type (`"INT..."`);
+#'   `FALSE` cuts the decimals off (towards zero), as terra does when it
+#'   writes them. Float types (`"FLT4S"`, `"FLT8S"`) are never rounded,
+#'   whatever `round_int` is.
+#'
+#' @section Method:
+#' Each value is converted on its own, as [terra::writeRaster()] (terra
+#' 1.9) converts it when writing a GeoTIFF of `datatype` that is then read
+#' back:
+#' - **Integer types**: with `round_int = TRUE`, the value is first rounded
+#'   to the nearest whole number, halves away from zero (0.5 to 1, 1.5 to
+#'   2, 2.5 to 3, -0.5 to -1, 0.49999999999999994 to 0), as
+#'   [write_raster_file()] rounds with `terra::round()`. Base R's [round()]
+#'   is not used: it rounds halves to even, so 0.5 would become 0 and 2.5
+#'   would become 2. The value is then cut off to a whole number, towards
+#'   zero, which changes it only with `round_int = FALSE` (0.7 becomes 0,
+#'   -1.5 becomes -1).
+#' - **Values an integer type cannot hold** become `NA`, as terra writes
+#'   them as NoData. A type holds the whole numbers from its smallest to its
+#'   largest value, less its NoData value (the largest value of an unsigned
+#'   type, the smallest of a signed one): `"INT1U"` 0 to 254, `"INT2U"` 0
+#'   to 65,534, `"INT2S"` -32,767 to 32,767, `"INT4U"` 0 to 4,294,967,294,
+#'   `"INT4S"` -2,147,483,647 to 2,147,483,647, `"INT8U"` 0 to 2^64 - 4,096
+#'   and `"INT8S"` -(2^63 - 1,024) to 2^63 - 1,024 (for the 64-bit types,
+#'   the largest numbers R's doubles hold short of the NoData value).
+#'   terra checks a value against the type's range before cutting it off,
+#'   so with `round_int = FALSE` a value below 0 becomes `NA` in an
+#'   unsigned type (-0.4 in `"INT1U"`), and a value above the largest
+#'   becomes `NA` in a signed type (32,767.4 in `"INT2S"`), although
+#'   cutting it off would give a number the type holds.
+#' - **`"FLT4S"`**: the nearest single-precision value (as [writeBin()]
+#'   with `size = 4` and [readBin()] give it), so about 7 significant
+#'   digits are kept: 0.1 becomes 0.10000000149011612. A value larger in
+#'   size than the largest single-precision value (about 3.4028235e38)
+#'   becomes `Inf` or `-Inf`, as GDAL writes it; a value too small in size
+#'   becomes 0.
+#' - **`"FLT8S"`**: values are unchanged.
+#' - **Missing values**: `NA` and `NaN` become `NA`, in every type. `Inf`
+#'   and `-Inf` become `NA` in integer types and stay as they are in float
+#'   types.
+#' - **Sparse matrices**: only the stored values of a `dgCMatrix` are
+#'   converted. Values that become 0 are then dropped
+#'   ([Matrix::drop0()]), so the result is still sparse and stores no
+#'   zeros; stored `NA` values are kept. Its dimensions and row and column
+#'   names are kept.
+#'
+#' The tests check the result against a real write and read with terra on
+#' Linux and Windows. terra's own result differs by platform in two cases,
+#' which this function does not follow: on Windows, `terra::round()` rounds
+#' 0.49999999999999994 (the largest double below 0.5) and its negative to
+#' 1 and -1, where this function gives 0; and terra's conversion of exactly
+#' 2^64 to `"INT8U"` and 2^63 to `"INT8S"` is undefined in C++ (on Windows
+#' 2^64 is written as 0), where this function gives `NA`.
+#'
+#' The data type rules follow ADR 0014 and ADR 0027; ADR 0031 records why
+#' the sparse WTW inputs convert values this way.
+#'
+#' @return `x` with its values converted: a numeric vector, matrix or array
+#'   of the same shape, with the same names and other attributes as `x`; or,
+#'   for a `dgCMatrix`, a `dgCMatrix` of the same dimensions and names, with
+#'   no stored zeros. A vector, matrix or array holds integers for
+#'   `"INT1U"`, `"INT2U"`, `"INT2S"` and `"INT4S"` and doubles for the other
+#'   types, as terra reads them back from a file (ADR 0019); a `dgCMatrix`
+#'   always stores doubles.
+#'
+#' @family raster
+#' @seealso [write_raster_file()] and [write_rasters()], which write values
+#'   in these data types; [read_rij_matrix()] for rij matrices.
+#' @export
+#'
+#' @examples
+#' # Integer types round halves away from zero; values a type cannot hold
+#' # become NA (INT1U holds 0 to 254)
+#' convert_to_datatype(c(0.4, 0.5, 2.5, 254.6, -1, NA), "INT1U")
+#'
+#' # With round_int = FALSE the decimals are cut off, as terra writes them
+#' convert_to_datatype(c(0.4, 0.5, 2.5, -1.5), "INT2S", round_int = FALSE)
+#'
+#' # FLT4S keeps single precision
+#' print(convert_to_datatype(0.1, "FLT4S"), digits = 17)
+#'
+#' # An rij matrix: values that become 0 are dropped
+#' rij <- Matrix::sparseMatrix(
+#'   i = c(1, 1, 2), j = c(1, 3, 2), x = c(0.3, 1.6, 2.5),
+#'   dims = c(2, 3), dimnames = list(c("sp_a", "sp_b"), NULL)
+#' )
+#' convert_to_datatype(rij, "INT2U")
+convert_to_datatype <- function(x, datatype, round_int = TRUE) {
+  call <- environment()
+  sparse <- inherits(x, "dgCMatrix")
+  if (!sparse && (!is.numeric(x) || is.object(x))) {
+    hint <- if (inherits(x, "Matrix")) {
+      c("i" = "Convert another {.pkg Matrix} matrix with
+        {.code methods::as(methods::as(x, \"generalMatrix\"),
+        \"CsparseMatrix\")}.")
+    }
+    cli::cli_abort(
+      c(
+        "{.arg x} must be a numeric vector, a matrix or a {.cls dgCMatrix},
+        not {.obj_type_friendly {x}}.",
+        hint
+      ),
+      call = call
+    )
+  }
+  check_datatype(datatype, call)
+  check_flag(round_int, "round_int", call)
+  if (sparse) {
+    x@x <- convert_values(x@x, datatype, round_int)
+    return(Matrix::drop0(x))
+  }
+  out <- convert_values(as.double(x), datatype, round_int)
+  attributes(out) <- attributes(x)
+  if (datatype %in% integer_datatypes()) {
+    storage.mode(out) <- "integer"
+  }
+  out
+}
+
+#' The data types terra reads back as R integers
+#'
+#' The integer types whose values all fit in R's integers; terra reads the
+#' others (`"INT4U"`, `"INT8U"`, `"INT8S"`) and the float types as doubles.
+#'
+#' @return A character vector of data types.
+#' @noRd
+integer_datatypes <- function() {
+  c("INT1U", "INT2U", "INT2S", "INT4S")
+}
+
+#' Convert values to a data type, as a terra write and read gives them
+#'
+#' The conversion of [convert_to_datatype()], on a plain vector.
+#'
+#' @param x A double vector, without attributes.
+#' @param datatype One of terra's data types.
+#' @param round_int `TRUE` rounds halves away from zero before an integer
+#'   type; `FALSE` cuts decimals off.
+#' @return A double vector of the converted values.
+#' @noRd
+convert_values <- function(x, datatype, round_int) {
+  if (datatype == "FLT8S") {
+    x[is.na(x)] <- NA_real_
+    return(x)
+  }
+  if (datatype == "FLT4S") {
+    return(as_single(x))
+  }
+  if (round_int) {
+    x <- round_half_away(x)
+  }
+  limits <- datatype_limits(datatype)
+  # terra checks the range before casting to the integer type: below 0 for
+  # unsigned types, above the largest value for signed ones
+  bad <- if (limits[1] == 0) x < 0 else x > limits[2]
+  x <- trunc(x)
+  bad <- bad | x < limits[1] | x > limits[2]
+  bad[is.na(bad)] <- TRUE
+  x[bad] <- NA_real_
+  # -0, from a small negative value, reads back as 0
+  x + 0
+}
+
+#' Round to whole numbers, halves away from zero
+#'
+#' Exact for every double, since `trunc(x)` and `x - trunc(x)` are exact;
+#' `floor(abs(x) + 0.5)` would round 0.49999999999999994 up to 1.
+#'
+#' @param x A double vector.
+#' @return `x` rounded; `NA` stays `NA`.
+#' @noRd
+round_half_away <- function(x) {
+  whole <- trunc(x)
+  whole + sign(x) * (abs(x - whole) >= 0.5)
+}
+
+#' Values as single-precision floats, as GDAL writes them
+#'
+#' @param x A double vector.
+#' @return The nearest single-precision value of each element, `Inf` or
+#'   `-Inf` beyond the single-precision range, and `NA` for `NA` and `NaN`.
+#' @noRd
+as_single <- function(x) {
+  n <- length(x)
+  out <- rep(NA_real_, n)
+  # In chunks, to keep the raw vector writeBin() makes small
+  chunk <- 2^24
+  for (k in seq_len(ceiling(n / chunk))) {
+    i <- ((k - 1) * chunk + 1):min(k * chunk, n)
+    out[i] <- readBin(
+      writeBin(x[i], raw(), size = 4), "double",
+      n = length(i), size = 4
+    )
+  }
+  # writeBin() rounds a value just beyond the range to the largest float;
+  # GDAL writes anything beyond it as an infinity
+  beyond <- which(abs(x) > datatype_limits("FLT4S")[2])
+  out[beyond] <- sign(x[beyond]) * Inf
+  out[is.na(x)] <- NA_real_
+  out
+}
+
 #' Write a raster to a file, deciding its data type and rounding
 #'
 #' The one place constechr writes raster files and decides their data type
@@ -533,7 +752,10 @@ infer_datatype <- function(x) {
 #' The values a data type can hold without using its NoData value
 #'
 #' terra's NoData values are the largest value of an unsigned integer type
-#' and the smallest of a signed one, so those are left out.
+#' and the smallest of a signed one, so those are left out. For the 64-bit
+#' types the limits are the largest doubles short of the NoData value
+#' (`2^64 - 2` and `2^63 - 1` are not doubles; they round to `2^64` and
+#' `2^63`, which terra cannot write).
 #'
 #' @param datatype One of terra's data types.
 #' @return The smallest and largest value, a numeric vector of length 2.
@@ -545,8 +767,8 @@ datatype_limits <- function(datatype) {
     INT2S = c(-2^15 + 1, 2^15 - 1),
     INT4U = c(0, 2^32 - 2),
     INT4S = c(-2^31 + 1, 2^31 - 1),
-    INT8U = c(0, 2^64 - 2),
-    INT8S = c(-2^63 + 1, 2^63 - 1),
+    INT8U = c(0, 2^64 - 2^12),
+    INT8S = c(-2^63 + 2^10, 2^63 - 2^10),
     FLT4S = c(-3.4028234663852886e38, 3.4028234663852886e38),
     FLT8S = c(-Inf, Inf)
   )

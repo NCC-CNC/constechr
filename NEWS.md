@@ -1,5 +1,18 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr (development version)
+
+## New functions
+
+- `convert_to_datatype()` returns values exactly as writing them to a
+  GeoTIFF of one of terra's data types and reading them back would give,
+  without writing a file (#159). It takes a numeric vector, a matrix or a
+  `dgCMatrix` (whose zeros after conversion are dropped). Integer types
+  round halves away from zero with `round_int = TRUE`, as
+  `write_raster_file()` does; values a type cannot hold become `NA`;
+  `FLT4S` keeps single precision. The sparse WTW inputs use it so their
+  values match the standard format's (ADR 0031).
+
 # constechr 0.4.1
 
 A patch release that fixes folder creation on Windows (#154). Tools
