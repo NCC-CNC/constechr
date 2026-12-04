@@ -984,3 +984,32 @@ test_that("rij_layer_stats() checks its arguments", {
   expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = "5"))
   expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = c(1, 2)))
 })
+
+test_that("rij_row_counts() counts stored values by row, in chunks", {
+  # Stored values by row (column order): r1 1 0 NA 2; r2 none; r3 NaN 5;
+  # r4 0. Stored zeros and NA are kept, as a matrix read from a file can
+  # hold them
+  rij <- methods::new(
+    "dgCMatrix",
+    i = c(0L, 2L, 0L, 0L, 3L, 2L, 0L),
+    p = c(0L, 2L, 3L, 5L, 6L, 7L),
+    x = c(1, NaN, 0, NA, 0, 5, 2),
+    Dim = c(4L, 5L),
+    Dimnames = list(c("r1", "r2", "r3", "r4"), NULL)
+  )
+  for (chunk in c(1, 2, 3, 7, 2^24)) {
+    expect_identical(
+      rij_row_counts(rij, chunk = chunk), c(4L, 0L, 2L, 1L),
+      label = paste("chunk", chunk)
+    )
+    expect_identical(
+      rij_row_counts(rij, nonzero = TRUE, chunk = chunk), c(2L, 0L, 1L, 0L),
+      label = paste("chunk", chunk)
+    )
+  }
+  empty <- Matrix::sparseMatrix(
+    i = integer(), j = integer(), x = numeric(), dims = c(2, 3)
+  )
+  expect_identical(rij_row_counts(empty), c(0L, 0L))
+  expect_identical(rij_row_counts(empty[0, , drop = FALSE]), integer())
+})

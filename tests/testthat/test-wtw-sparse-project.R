@@ -438,6 +438,24 @@ test_that("edited metadata carries through", {
   expect_identical(groups$type[1], "theme;weight")
 })
 
+test_that("a rule applies to its rows only, whichever rows take it", {
+  rij <- Matrix::sparseMatrix(
+    i = c(1, 2, 1, 2, 2), j = c(1, 1, 2, 2, 3), x = c(-1, -2, 3, NA, -4),
+    dims = c(2, 3)
+  )
+  clamp <- function(v) ifelse(!is.na(v) & v < 0, 0, v)
+  expect_identical(sparse_apply_rule(rij, c(FALSE, FALSE), clamp), rij)
+  expect_identical(
+    sparse_apply_rule(rij, c(TRUE, TRUE), clamp)@x, c(0, 0, 3, NA, 0)
+  )
+  expect_identical(
+    sparse_apply_rule(rij, c(FALSE, TRUE), clamp)@x, c(-1, 0, 3, NA, 0)
+  )
+  expect_identical(
+    sparse_apply_rule(rij, c(TRUE, FALSE), clamp)@x, c(0, -2, 3, NA, -4)
+  )
+})
+
 test_that("goals are rounded to goal_decimals (known answer)", {
   skip_if_not_installed("prioritizr")
   metadata <- sparse_metadata()
