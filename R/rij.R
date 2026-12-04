@@ -707,3 +707,252 @@ rij_fill_grid <- function(rij, aoi_grid) {
   terra::values(x) <- values
   x
 }
+
+#' Per-layer statistics of an rij matrix
+#'
+#' Computes statistics for each row (layer) of an rij matrix from its stored
+#' values, without a dense copy, so they can be worked out for national
+#' matrices with hundreds of millions of values. An rij matrix is a sparse
+#' matrix of feature values: one row per feature (`i`), one column per
+#' planning unit (`j`), as made by [prioritizr::rij_matrix()] or
+#' [read_rij_matrix()]. The statistics over every column, zeros included,
+#' are those a GeoTIFF of the layer over the planning units gives, so the
+#' sparse WTW inputs can build the same metadata as the standard format
+#' (ADR 0031).
+#'
+#' @param rij The rij matrix: a `Matrix::dgCMatrix` with unique row names,
+#'   one row per layer and one column per planning unit. It may have no
+#'   rows or no columns.
+#' @param max_values A single whole number, 0 or more, or `Inf`: rows with
+#'   at most this many distinct values (zeros included) get them in the
+#'   `values` column. The default, 5, covers small legends such as presence
+#'   and absence; 0 gives none (`NULL` for every row).
+#'
+#' @section Method:
+#' - **Which values count**: column `j` of a row holds the value stored
+#'   there, or 0 where nothing is stored. Stored `NA` (and `NaN`) values are
+#'   ignored, as `na.rm = TRUE` does: their columns hold no value at all,
+#'   not 0. Stored zeros count as zeros, not as non-zero values.
+#' - **Over every column** (`min`, `max`, `n_values`): the values of every
+#'   column, zeros included, as `terra::as.data.frame(na.rm = TRUE)` gives
+#'   them for the layer as a raster over the planning units (for example
+#'   from [rij_matrix_to_raster()]). A row has a zero if any column is not
+#'   stored or stores 0. `n_values` is the number of distinct values,
+#'   counting 0 once if any column holds it. A row with no non-zero values
+#'   has `min` and `max` 0, and `n_values` 1, or 0 when no column holds a
+#'   value (no columns, or every column a stored `NA`).
+#' - **Over the non-zero values** (`n_nonzero`, `total`, `min_nonzero`,
+#'   `max_nonzero`, `n_values_nonzero`): the stored values that are neither
+#'   0 nor `NA`. With none, `n_nonzero`, `total` and `n_values_nonzero` are
+#'   0, and `min_nonzero` and `max_nonzero` are `NA`.
+#' - **Distinct values** are exact, as [base::unique()] finds them: values
+#'   that differ in any bit are distinct (`-0` and `0` are the same).
+#'   Values are not rounded or converted; convert them first with
+#'   [convert_to_datatype()] to get the values of a GeoTIFF of a given data
+#'   type.
+#' - **Cost**: linear in the number of stored values. If every stored value
+#'   is 1 (a presence-only matrix), the statistics come from a count of the
+#'   stored values in each row. Otherwise the stored values are put in row
+#'   order once (an integer index as long as the stored values, by radix
+#'   sort of their row indices) and each row's values are summarised in
+#'   turn. The matrix is never made dense, and only one row's values are
+#'   copied at a time.
+#'
+#' @return A data frame with one row per row of `rij`, in order, and the
+#'   columns:
+#'   - `name`: the row name (character);
+#'   - `min`, `max` (double) and `n_values` (integer), over every column;
+#'   - `n_nonzero` (integer), `total`, `min_nonzero`, `max_nonzero` (double)
+#'     and `n_values_nonzero` (integer), over the non-zero values;
+#'   - `values`: a list column holding, for each row with at most
+#'     `max_values` distinct values, a double vector of them, zeros
+#'     included, sorted increasing, and `NULL` for the other rows.
+#'
+#' @family rij
+#' @seealso [convert_to_datatype()] to convert values to a raster data type
+#'   first.
+#' @export
+#'
+#' @examples
+#' template <- system.file("extdata", "template.tif", package = "constechr")
+#' rij <- read_rij_matrix(
+#'   system.file("extdata", "rij.rds", package = "constechr"),
+#'   template
+#' )
+#'
+#' # One row per layer, over all 96 planning units, zeros included
+#' stats <- rij_layer_stats(rij)
+#' stats[, c("name", "min", "max", "n_values", "n_nonzero", "total")]
+#' stats$values
+#'
+#' # Distinct values only for rows with at most 2 of them
+#' rij_layer_stats(rij, max_values = 2)$values
+rij_layer_stats <- function(rij, max_values = 5) {
+  call <- environment()
+  if (!inherits(rij, "dgCMatrix") || nrow(rij) > 0) {
+    check_rij(rij, call)
+  }
+  check_max_values(max_values, call)
+  counts <- tabulate(rij@i + 1L, nbins = nrow(rij))
+  x <- rij@x
+  presence_only <- length(x) > 0 && isTRUE(min(x) == 1 && max(x) == 1)
+  stats <- if (presence_only) {
+    rij_presence_stats(counts, ncol(rij), max_values)
+  } else {
+    rij_value_stats(rij, counts, max_values)
+  }
+  rij_layer_stats_table(rownames(rij), ncol(rij), stats)
+}
+
+#' Check the `max_values` argument of `rij_layer_stats()`
+#'
+#' @param max_values The value given.
+#' @param call The environment that errors name.
+#' @return `max_values`, invisibly; an error if it is not a single whole
+#'   number, 0 or more, or `Inf`.
+#' @noRd
+check_max_values <- function(max_values, call) {
+  ok <- assertthat::is.number(max_values) && !is.na(max_values) &&
+    max_values >= 0 &&
+    (is.infinite(max_values) || max_values == round(max_values))
+  if (!ok) {
+    given <- if (assertthat::is.number(max_values)) {
+      "{.val {max_values}}"
+    } else {
+      "{.obj_type_friendly {max_values}}"
+    }
+    cli::cli_abort(
+      paste0(
+        "{.arg max_values} must be a single whole number, 0 or more, or ",
+        "{.code Inf}, not ", given, "."
+      ),
+      call = call
+    )
+  }
+  invisible(max_values)
+}
+
+#' Whether rows' distinct values are kept for the `values` column
+#'
+#' @param n_values_nonzero Each row's number of distinct non-zero values.
+#' @param has_zero Whether any of each row's columns holds 0.
+#' @param max_values The `max_values` argument.
+#' @return A logical vector, one per row.
+#' @noRd
+keep_values <- function(n_values_nonzero, has_zero, max_values) {
+  max_values > 0 & n_values_nonzero + has_zero <= max_values
+}
+
+#' Statistics of the rows of a presence-only rij matrix
+#'
+#' @param counts The number of stored values in each row, every one 1.
+#' @param n_columns The matrix's number of columns.
+#' @param max_values The `max_values` argument.
+#' @return A list of per-row vectors: `n_nonzero`, `n_na`, `total`,
+#'   `min_nonzero`, `max_nonzero` and `n_values_nonzero`, and `distinct`, a
+#'   list holding each row's distinct non-zero values where they are kept
+#'   for the `values` column (see `keep_values()`), else `NULL`.
+#' @noRd
+rij_presence_stats <- function(counts, n_columns, max_values) {
+  has <- counts > 0
+  keep <- keep_values(as.integer(has), n_columns - counts > 0, max_values)
+  distinct <- vector("list", length(counts))
+  distinct[keep] <- lapply(has[keep], function(h) if (h) 1 else numeric(0))
+  list(
+    n_nonzero = counts,
+    n_na = integer(length(counts)),
+    total = as.double(counts),
+    min_nonzero = ifelse(has, 1, NA_real_),
+    max_nonzero = ifelse(has, 1, NA_real_),
+    n_values_nonzero = as.integer(has),
+    distinct = distinct
+  )
+}
+
+#' Statistics of the rows of an rij matrix, from its stored values
+#'
+#' Puts the stored values in row order with one radix sort of their row
+#' indices, then summarises each row's values in turn, so only one row's
+#' values are copied at a time.
+#'
+#' @param rij A `dgCMatrix`.
+#' @param counts The number of stored values in each row.
+#' @param max_values The `max_values` argument.
+#' @return A list as `rij_presence_stats()` returns.
+#' @noRd
+rij_value_stats <- function(rij, counts, max_values) {
+  n_rows <- length(counts)
+  n_nonzero <- integer(n_rows)
+  n_na <- integer(n_rows)
+  total <- numeric(n_rows)
+  min_nonzero <- rep(NA_real_, n_rows)
+  max_nonzero <- rep(NA_real_, n_rows)
+  n_values_nonzero <- integer(n_rows)
+  distinct <- vector("list", n_rows)
+  x <- rij@x
+  in_row_order <- order(rij@i, method = "radix")
+  end <- cumsum(as.double(counts))
+  for (r in seq_len(n_rows)) {
+    v <- numeric(0)
+    if (counts[r] > 0) {
+      v <- x[in_row_order[(end[r] - counts[r] + 1):end[r]]]
+      missing <- is.na(v)
+      n_na[r] <- sum(missing)
+      v <- v[!missing & v != 0]
+    }
+    n_nonzero[r] <- length(v)
+    if (length(v) > 0) {
+      total[r] <- sum(v)
+      min_nonzero[r] <- min(v)
+      max_nonzero[r] <- max(v)
+      v <- unique(v)
+      n_values_nonzero[r] <- length(v)
+    }
+    has_zero <- ncol(rij) - n_nonzero[r] - n_na[r] > 0
+    if (keep_values(n_values_nonzero[r], has_zero, max_values)) {
+      distinct[r] <- list(v)
+    }
+  }
+  list(
+    n_nonzero = n_nonzero, n_na = n_na, total = total,
+    min_nonzero = min_nonzero, max_nonzero = max_nonzero,
+    n_values_nonzero = n_values_nonzero, distinct = distinct
+  )
+}
+
+#' The table `rij_layer_stats()` returns
+#'
+#' @param names The row names of the rij matrix.
+#' @param n_columns Its number of columns.
+#' @param stats The list `rij_presence_stats()` or `rij_value_stats()`
+#'   returns.
+#' @return The data frame described in `rij_layer_stats()`.
+#' @noRd
+rij_layer_stats_table <- function(names, n_columns, stats) {
+  has_zero <- n_columns - stats$n_nonzero - stats$n_na > 0
+  any_nonzero <- stats$n_nonzero > 0
+  zero <- ifelse(has_zero, 0, NA_real_)
+  out <- data.frame(
+    name = as.character(names),
+    min = ifelse(
+      any_nonzero, pmin(stats$min_nonzero, zero, na.rm = TRUE), 0
+    ),
+    max = ifelse(
+      any_nonzero, pmax(stats$max_nonzero, zero, na.rm = TRUE), 0
+    ),
+    n_values = stats$n_values_nonzero + as.integer(has_zero),
+    n_nonzero = stats$n_nonzero,
+    total = stats$total,
+    min_nonzero = stats$min_nonzero,
+    max_nonzero = stats$max_nonzero,
+    n_values_nonzero = stats$n_values_nonzero,
+    stringsAsFactors = FALSE
+  )
+  values <- vector("list", length(names))
+  keep <- which(!vapply(stats$distinct, is.null, logical(1)))
+  values[keep] <- lapply(keep, function(r) {
+    sort(c(if (has_zero[r]) 0, stats$distinct[[r]]))
+  })
+  out$values <- values
+  out
+}

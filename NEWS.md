@@ -12,6 +12,16 @@
   `write_raster_file()` does; values a type cannot hold become `NA`;
   `FLT4S` keeps single precision. The sparse WTW inputs use it so their
   values match the standard format's (ADR 0031).
+- `rij_layer_stats()` computes per-layer statistics of an rij matrix from
+  its stored values, without a dense copy (#160). Over every column, zeros
+  included: `min`, `max` and `n_values` (the number of distinct values),
+  as `terra::as.data.frame(na.rm = TRUE)` of the layer as a raster gives
+  them. Over the non-zero values: `n_nonzero`, `total`, `min_nonzero`,
+  `max_nonzero` and `n_values_nonzero`. A list column holds the sorted
+  distinct values of rows with at most `max_values` of them. Stored `NA`
+  values are ignored. It is linear in the number of stored values, with a
+  fast path for presence-only matrices. The sparse WTW inputs use it for
+  step 04's statistics (ADR 0031).
 
 # constechr 0.4.1
 
