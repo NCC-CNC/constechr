@@ -123,7 +123,7 @@ Written to `<project_dir>/wtw/` by default.
 | `boundary.rds` | `dsCMatrix`, n by n, in metres; the diagonal is each planning unit's perimeter |
 | `groups.csv` | One row per matrix file: `group`, `file`, `type`, `source`, `n_layers`, `nnz`, `presence_only` |
 | `layers.csv` | One row per layer; columns listed below |
-| `dropped_layers.csv` | `group`, `name`, `reason` for every feature dropped (no values in the planning units; no values after conversion) |
+| `dropped_layers.csv` | `group`, `name`, `reason` for every feature dropped (no values in the planning units; no values after conversion; values sum to 0, ADR 0033) |
 | `format_version.txt` | The sparse layout's version, `1`, so later layout changes can be detected |
 
 `layers.csv` columns, in order:

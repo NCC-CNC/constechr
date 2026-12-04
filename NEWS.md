@@ -1,6 +1,17 @@
 <!-- markdownlint-disable-file MD025 -->
 
-# constechr (development version)
+# constechr 0.5.0
+
+Adds the sparse format of the Where To Work (WTW) data prep, for an AOI or
+national, with the processing rules it shares with the standard format
+(milestone "Sparse WTW inputs (v0.5.0)", issues #158 to #163, ADR 0031).
+Tools install it with `pak::pak("NCC-CNC/constechr@v0.5.0")`. A minor
+release, since it adds functions (ADR 0004); no existing function's
+results or arguments change. The new functions are
+`convert_to_datatype()`, `rij_layer_stats()`,
+`read_natdata_species_metadata()`, `wtw_layer_metadata()`,
+`wtw_metadata_legends()`, `extract_wtw_natdata_sparse()` and
+`write_wtw_sparse_project()`.
 
 ## New functions
 
@@ -49,6 +60,18 @@
   the data type cannot hold is an error. National `.rds` files are used
   without copies, and for an AOI GeoTIFFs are read on the AOI's extent
   (ADR 0031, ADR 0032).
+- `write_wtw_sparse_project()` is the sparse format's step 05 (#163): from
+  the `rij` folder and the project's WTW metadata (`wtw-metadata.csv`, as
+  a user may have edited it, or a data frame), it checks them as step 05
+  does (checks 1 to 3), applies step 05's rules (drop layers whose values
+  sum to 0, with a warning; theme rename; weight clamp; include and
+  exclude classification at 0.5) and writes the final matrices,
+  `groups.csv`, `layers.csv` (the metadata fields, goals included, and
+  statistics of the final values), `dropped_layers.csv`, the planning
+  units, `boundary.rds` (in metres, as wheretowork builds it for the
+  standard project) and `format_version.txt` to the project's `wtw`
+  folder. The layers, names, values and goals equal those of the standard
+  project's `attribute.csv.gz` (ADR 0031, ADR 0033).
 
 ## Example data
 

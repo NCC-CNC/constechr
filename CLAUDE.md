@@ -23,7 +23,7 @@ full brief.
 
 ## Project status
 
-v0.4.1 is released: every function planned for v0.2.0 is built, documented
+v0.5.0 is released: every function planned for v0.2.0 is built, documented
 and tested on `main` (reading vector layers, reading, rasterizing and aligning
 AOIs, polygonizing rasters, rij matrix helpers, extracting and writing
 layers, and the NAT_DATA and WTW use-case functions), with design choices
@@ -31,7 +31,10 @@ in ADRs. v0.3.0 (issue #142) made `create_wtw_planning_units()` accept a
 multi-feature AOI and write `aoi.shp` as the dissolved boundary without
 attributes. v0.4.0 (issue #149) added `geodesic_boundary_matrix()` from
 wtw-data-prep2. v0.4.1 (issue #154) fixed folder creation on Windows
-paths with doubled backslashes. Area methods and summary functions (issues 30, 31 and 35) were
+paths with doubled backslashes. v0.5.0 (issues #158 to #163) added the
+sparse format of the WTW data prep, for an AOI or national, with the
+rules it shares with the standard format, step 04's metadata rules
+included (`docs/design/02_sparse-wtw-inputs.md`, ADR 0031). Area methods and summary functions (issues 30, 31 and 35) were
 dropped as speculative; any that a tool needs later gets its own issue.
 `docs/design/01_wtw-data-prep2_inventory.md` maps the functions to
 wtw-data-prep2.
