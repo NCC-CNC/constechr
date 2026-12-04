@@ -2,6 +2,7 @@
 
 export(align_raster)
 export(clip_rij_matrix)
+export(convert_to_datatype)
 export(create_1km_grid)
 export(create_dataprep_template)
 export(create_wtw_planning_units)

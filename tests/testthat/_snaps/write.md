@@ -243,3 +243,54 @@
       ! `filename` already exists: 'x.tif'.
       i Use `overwrite = TRUE` to replace it.
 
+# convert_to_datatype() checks its arguments
+
+    Code
+      convert_to_datatype("1", "INT1U")
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `x` must be a numeric vector, a matrix or a <dgCMatrix>, not a string.
+
+---
+
+    Code
+      convert_to_datatype(factor(1), "INT1U")
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `x` must be a numeric vector, a matrix or a <dgCMatrix>, not a <factor> object.
+
+---
+
+    Code
+      convert_to_datatype(Matrix::Diagonal(2), "INT1U")
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `x` must be a numeric vector, a matrix or a <dgCMatrix>, not a <ddiMatrix> object.
+      i Convert another Matrix matrix with `methods::as(methods::as(x, "generalMatrix"), "CsparseMatrix")`.
+
+---
+
+    Code
+      convert_to_datatype(1, "INT1")
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `datatype` must be one of terra's data types, not a string.
+      i Use one of "INT1U", "INT2U", "INT2S", "INT4U", "INT4S", "INT8U", "INT8S", "FLT4S", or "FLT8S".
+
+---
+
+    Code
+      convert_to_datatype(1, c("INT1U", "INT2U"))
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `datatype` must be one of terra's data types, not a character vector.
+      i Use one of "INT1U", "INT2U", "INT2S", "INT4U", "INT4S", "INT8U", "INT8S", "FLT4S", or "FLT8S".
+
+---
+
+    Code
+      convert_to_datatype(1, "INT1U", round_int = NA)
+    Condition
+      Error in `convert_to_datatype()`:
+      ! `round_int` must be `TRUE` or `FALSE`, not `NA`.
+

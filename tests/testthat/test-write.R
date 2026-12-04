@@ -601,3 +601,233 @@ test_that("write_raster_file() checks its arguments before writing", {
   expect_identical(sort(list.files()), c("a file", "x.tif"))
   expect_identical(file.size(out), 0)
 })
+
+# convert_to_datatype() --------------------------------------------------
+
+test_that("integer types round halves away from zero", {
+  x <- c(0.5, 1.5, 2.5, -0.5, -1.5, -2.5, 0.49999999999999994, 0.7, -0.4)
+  expect_identical(
+    convert_to_datatype(x, "INT2S"),
+    c(1L, 2L, 3L, -1L, -2L, -3L, 0L, 1L, 0L)
+  )
+  # Not base R's halves to even
+  expect_false(identical(as.double(convert_to_datatype(x, "INT2S")), round(x)))
+  # Large whole numbers are kept exactly; halves round away from zero
+  big <- c(2^52 + 1, 2^53 - 1, -(2^52 + 1), 2^31 - 0.5, 1e9 + 0.5)
+  expect_identical(
+    convert_to_datatype(big, "INT8S"),
+    c(2^52 + 1, 2^53 - 1, -(2^52 + 1), 2^31, 1e9 + 1)
+  )
+  # 2^31 - 0.5 rounds to 2^31, beyond INT4S
+  expect_identical(
+    convert_to_datatype(c(2^31 - 0.6, 2^31 - 0.5), "INT4S"),
+    c(2147483647L, NA)
+  )
+})
+
+test_that("round_int = FALSE cuts decimals off, after terra's range check", {
+  x <- c(0.5, 1.9999999, 2.5, -0.5, -1.5, -0.7)
+  expect_identical(
+    convert_to_datatype(x, "INT2S", round_int = FALSE),
+    c(0L, 1L, 2L, 0L, -1L, 0L)
+  )
+  # Unsigned: anything below 0 is NoData, even if cut off to 0
+  expect_identical(
+    convert_to_datatype(c(-0.4, 254.99, 255, 255.5), "INT1U", FALSE),
+    c(NA, 254L, NA, NA)
+  )
+  # Signed: anything above the largest value is NoData, but values below
+  # the smallest are cut off first
+  expect_identical(
+    convert_to_datatype(
+      c(32767, 32767.4, -32767.9, -32768, -32768.5), "INT2S", FALSE
+    ),
+    c(32767L, NA, -32767L, NA, NA)
+  )
+  # With rounding, the same values
+  expect_identical(
+    convert_to_datatype(c(-0.4, 254.4, 254.5), "INT1U"),
+    c(0L, 254L, NA)
+  )
+  expect_identical(
+    convert_to_datatype(c(32767.4, -32767.4, -32767.5), "INT2S"),
+    c(32767L, -32767L, NA)
+  )
+})
+
+test_that("values a type cannot hold become NA", {
+  limits <- list(
+    INT1U = c(0, 254), INT2U = c(0, 65534), INT2S = c(-32767, 32767),
+    INT4U = c(0, 4294967294), INT4S = c(-2147483647, 2147483647),
+    INT8U = c(0, 2^64 - 2^12), INT8S = c(-2^63 + 2^10, 2^63 - 2^10)
+  )
+  # The next double beyond each end, which for the 64-bit types is the
+  # NoData value or beyond it
+  step <- list(
+    INT1U = 1, INT2U = 1, INT2S = 1, INT4U = 1, INT4S = 1,
+    INT8U = 2^11, INT8S = 2^11
+  )
+  for (datatype in names(limits)) {
+    inside <- limits[[datatype]]
+    outside <- inside + c(-1, 1) * step[[datatype]]
+    expect_identical(
+      as.double(
+        convert_to_datatype(c(inside, outside, NA, NaN, Inf, -Inf), datatype)
+      ),
+      c(inside, NA, NA, NA, NA, NA, NA),
+      label = datatype
+    )
+  }
+})
+
+test_that("FLT4S keeps single precision; FLT8S is unchanged", {
+  x <- c(
+    0.1, 1 / 3, 16777217, 3.4028234663852886e38, 3.4028235e38,
+    3.4028235677973366e38, -1e39, 1e-40, 1e-46, Inf, -Inf, NA, NaN
+  )
+  expect_identical(
+    convert_to_datatype(x, "FLT4S"),
+    c(
+      0.10000000149011612, 0.3333333432674408, 16777216,
+      # Up to half a step beyond the largest float rounds to it
+      3.4028234663852886e38, 3.4028234663852886e38, Inf, -Inf,
+      9.9999461011147596e-41, 0, Inf, -Inf, NA, NA
+    )
+  )
+  # round_int does not apply to float types
+  expect_identical(
+    convert_to_datatype(x, "FLT4S", round_int = FALSE),
+    convert_to_datatype(x, "FLT4S")
+  )
+  expect_identical(
+    convert_to_datatype(x, "FLT8S", round_int = TRUE),
+    c(x[1:11], NA, NA)
+  )
+})
+
+# Values that are awkward for some type: halves, values just inside and
+# outside each type's range, NoData values, 64-bit edges, non-finite values
+# and values beyond single precision. 2^63 and 2^64 are left out: terra's
+# conversion of them to INT8S and INT8U is undefined in C++. Also left out,
+# 3.4028235e38, just beyond the largest float: GDAL 3.10 writes it as Inf,
+# later versions round it to the largest float (tested above).
+awkward_values <- c(
+  0, 0.5, 1.5, 2.5, -0.5, -1.5, -2.5, 0.49999999999999994,
+  -0.49999999999999994, 0.7, -0.7, -0.4, -0.6, 1.9999999, 253.6, 254.4,
+  254.5, 254.99, 255, 255.5, 65534.4, 65534.5, 65535, 32767.4, 32767.5,
+  -32766.6, -32767.4, -32767.5, -32768, -32768.5, 2^31 - 1, 2^31 - 0.6,
+  2^31 - 0.5, 2^31, -2^31 + 1, -2^31 + 0.5, -2^31, 2^32 - 2, 2^32 - 1.5,
+  2^32 - 1, 2^52 + 1, 2^53 + 2, 2^63 - 2^10, 2^63 + 2^11, 2^64 - 2^12,
+  2^64 - 2^11, 2^64 + 2^20, -2^63 + 2^10, -2^63, -2^63 - 2^11, NA, NaN,
+  Inf, -Inf, 0.1, 1 / 3, 1e10, -1e10, 3.4028234663852886e38,
+  3.4028235677973366e38, 3.5e38, -3.5e38, 1e-40, 1e-46, 16777217
+)
+
+for (datatype in terra_datatypes()) {
+  test_that(paste("values match a real write and read as", datatype), {
+    for (round_int in c(TRUE, FALSE)) {
+      v <- awkward_values
+      # On Windows, terra::round() rounds the largest double below 0.5 up
+      # (see the Method of convert_to_datatype()); checked below
+      if (.Platform$OS.type == "windows" && round_int) {
+        v <- v[is.na(v) | abs(v) != 0.49999999999999994]
+      }
+      path <- tempfile(fileext = ".tif")
+      written <- tryCatch(
+        suppressWarnings(write_raster_file(
+          row_raster(v), path,
+          datatype = datatype, round_int = round_int
+        )),
+        error = function(e) NULL
+      )
+      if (is.null(written) && datatype %in% c("INT8U", "INT8S")) {
+        skip(paste("terra or GDAL cannot write", datatype, "here"))
+      }
+      expect_identical(
+        convert_to_datatype(v, datatype, round_int = round_int),
+        file_values(path),
+        label = paste(datatype, "round_int =", round_int)
+      )
+    }
+  })
+}
+
+test_that("on Windows terra rounds 0.49999999999999994 up, unlike here", {
+  skip_on_os(c("mac", "linux", "solaris"))
+  x <- c(0.49999999999999994, -0.49999999999999994)
+  path <- write_raster_file(
+    row_raster(x), tempfile(fileext = ".tif"),
+    datatype = "INT2S"
+  )
+  expect_identical(file_values(path), c(1L, -1L))
+  expect_identical(convert_to_datatype(x, "INT2S"), c(0L, 0L))
+})
+
+test_that("a dgCMatrix keeps its shape and names and stores no zeros", {
+  rij <- Matrix::sparseMatrix(
+    i = c(1, 1, 2, 2, 3), j = c(1, 3, 2, 4, 4),
+    x = c(0.3, 1.6, 2.5, NA, 0.49),
+    dims = c(3, 4),
+    dimnames = list(c("sp_a", "sp_b", "sp_c"), paste0("pu", 1:4))
+  )
+  out <- convert_to_datatype(rij, "INT1U")
+  expect_s4_class(out, "dgCMatrix")
+  expect_identical(dim(out), dim(rij))
+  expect_identical(dimnames(out), dimnames(rij))
+  # 0.3 and 0.49 become 0 and are dropped; NA is kept as a stored NA
+  expect_identical(length(out@x), 3L)
+  expect_false(any(out@x == 0, na.rm = TRUE))
+  expected <- matrix(0, 3, 4, dimnames = dimnames(rij))
+  expected["sp_a", "pu3"] <- 2
+  expected["sp_b", "pu2"] <- 3
+  expected["sp_b", "pu4"] <- NA
+  expect_identical(as.matrix(out), expected)
+  # The same values as converting the dense matrix, stored as doubles
+  dense <- convert_to_datatype(as.matrix(rij), "INT1U")
+  storage.mode(dense) <- "double"
+  expect_identical(as.matrix(out), dense)
+  # FLT8S changes nothing
+  expect_identical(convert_to_datatype(rij, "FLT8S"), rij)
+})
+
+test_that("vectors and matrices keep their shape, names and attributes", {
+  m <- matrix(c(1.5, 2.4, 300, -1), 2, dimnames = list(c("a", "b"), NULL))
+  expect_identical(
+    convert_to_datatype(m, "INT1U"),
+    matrix(c(2L, 2L, NA, NA), 2, dimnames = list(c("a", "b"), NULL))
+  )
+  expect_identical(
+    convert_to_datatype(c(a = 1.5, b = 2), "INT2U"),
+    c(a = 2L, b = 2L)
+  )
+  # Integers or doubles by data type, as terra reads them from a file
+  expect_identical(convert_to_datatype(c(1L, 2.5), "INT4U"), c(1, 3))
+  expect_identical(convert_to_datatype(1L, "FLT4S"), 1)
+  expect_identical(
+    convert_to_datatype(c(1L, NA, 300L), "INT1U"),
+    c(1L, NA, NA)
+  )
+  expect_identical(convert_to_datatype(numeric(), "FLT4S"), numeric())
+  expect_identical(convert_to_datatype(numeric(), "INT1U"), integer())
+})
+
+test_that("convert_to_datatype() checks its arguments", {
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype("1", "INT1U")
+  })
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype(factor(1), "INT1U")
+  })
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype(Matrix::Diagonal(2), "INT1U")
+  })
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype(1, "INT1")
+  })
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype(1, c("INT1U", "INT2U"))
+  })
+  expect_snapshot(error = TRUE, {
+    convert_to_datatype(1, "INT1U", round_int = NA)
+  })
+})
