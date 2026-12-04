@@ -57,9 +57,9 @@ Destination key:
 | `align_pu()` | `fct_align_pu.R` | Aligns the AOI planning-unit raster to the national template's full extent and size with `gdalUtilities::gdalwarp`; writes `<name>_align.tif` beside the input and returns it. | **constechr**, as `align_raster()` (exported; terra only, ADR 0007) |
 | `rij_clip()` | `utils_rij.R` | Binds data rij rows to the AOI and index rows, keeps columns inside the AOI and rows with any non-zero value. | **constechr**, as `clip_rij_matrix()` |
 | `rij_to_raster()` | `utils_rij.R` | For each data row, fills a raster on the national template from the index row, rounds unless the output type is float, crops to the AOI extent and writes a GeoTIFF. | **constechr**, split into `rij_matrix_to_raster()` (build) and `write_rasters()` (write) |
-| `create_wtw_metadata()` | `04_metadata.R` | Builds `wtw-metadata.csv`: per GeoTIFF, looks up national prep and species metadata, derives legend type, values, colours, labels, units, goal. | prep2 |
+| `create_wtw_metadata()` | `04_metadata.R` | Builds `wtw-metadata.csv`: per GeoTIFF, looks up national prep and species metadata, derives legend type, values, colours, labels, units, goal. | **constechr** (changed from prep2 by issue #158, ADR 0031): the rules become the use-case function `wtw_layer_metadata()`, working on per-layer statistics so the standard and sparse formats share it, with `read_natdata_species_metadata()` for `WTW_NAT_SPECIES_METADATA.xlsx` (issue #161); see `02_sparse-wtw-inputs.md` |
 | `init_metadata()` | `fct_init_metadata.R` | Empty data frame with the `wtw-metadata.csv` columns. | prep2 |
-| `build_wtw_project()` | `05_wtw.R` | Validates metadata against the GeoTIFFs, re-projects mismatched rasters to the planning units, drops all-zero layers, builds theme, weight, include and exclude parameters, writes the WTW project with `write_project()`. | prep2 |
+| `build_wtw_project()` | `05_wtw.R` | Validates metadata against the GeoTIFFs, re-projects mismatched rasters to the planning units, drops all-zero layers, builds theme, weight, include and exclude parameters, writes the WTW project with `write_project()`. | prep2 for the standard format; for the sparse format, `write_wtw_sparse_project()` applies its value rules (drop zero-sum layers, theme rename, weight clamp, include and exclude classification; issue #163, ADR 0031) |
 | `geodesic_boundary_matrix()` | `fct_geodesic_boundary_matrix.R` | Boundary matrix of a lat/long raster in geodesic metres, for WTW boundary data in `new_dataset_from_auto()` (added on wtw-data-prep2 `dev` at df3a50c). | **constechr**, as `geodesic_boundary_matrix()` (issue #149, ADR 0030) |
 | `validate_manual_legend()` | `fct_validate_manual_legend.R` | Checks a manual legend's values, colours and labels against a raster's unique values. | prep2 (WTW metadata specific) |
 | `Dataset`, `new_dataset()`, `new_dataset_from_auto()` | `wtw_class_Dataset.R` | WTW dataset R6 class. | wheretowork |
@@ -724,6 +724,35 @@ overwrite = TRUE, progress = <a message per layer>)`
   fields; an existing file is replaced by default, as today. With the
   defaults the file is the same as `create_project_folder()`'s, byte for
   byte.
+
+### Sparse WTW inputs
+
+Added after the second pass (issue #158, ADR 0031): a second output format
+of the WTW data prep, sparse inputs for scripted WTW workflows, national or
+for an AOI. The spec, including the rules the two formats share and the
+file layout, is in `02_sparse-wtw-inputs.md`. Signatures are left to each
+function's issue.
+
+Building blocks:
+
+- `convert_to_datatype()` (issue #159): values converted to a terra data
+  type exactly as writing a GeoTIFF of that type and reading it back gives
+  (integer types round halves away from zero, `FLT4S` keeps single
+  precision, values the type cannot hold become NoData).
+- `rij_layer_stats()` (issue #160): per-layer statistics from an rij
+  matrix's stored values, without a dense copy.
+
+Use-case functions:
+
+- `wtw_layer_metadata()` and `read_natdata_species_metadata()`
+  (issue #161): step 04's rules (`create_wtw_metadata()`), moved from
+  wtw-data-prep2, on per-layer statistics, so both formats write the same
+  `wtw-metadata.csv`.
+- `extract_wtw_natdata_sparse()` (issue #162): sparse step 03, one rij
+  matrix per group in `<project_dir>/rij/`, for an AOI or national.
+- `write_wtw_sparse_project()` (issue #163): sparse step 05, the final
+  matrices, `groups.csv`, `layers.csv`, boundary and planning units in
+  `<project_dir>/wtw/`.
 
 ### Later candidates (dropped)
 
