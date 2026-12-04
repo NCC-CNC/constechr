@@ -44,7 +44,10 @@ added `geodesic_boundary_matrix()`, ported from wtw-data-prep2. v0.4.1
 (#154) fixed folder creation on Windows paths with doubled backslashes.
 Work lands on `dev` and reaches
 `main`, the default branch, only by a promotion PR (ADR 0024). Next,
-wtw-data-prep2 switches to constechr (#29).
+wtw-data-prep2 switches to constechr (#29), and v0.5.0 adds a sparse
+output format for scripted WTW workflows, with step 04's metadata rules
+moved into constechr
+([`02_sparse-wtw-inputs.md`](02_sparse-wtw-inputs.md), ADR 0031).
 
 ## MVP scope
 
