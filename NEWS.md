@@ -72,6 +72,12 @@ results or arguments change. The new functions are
   standard project) and `format_version.txt` to the project's `wtw`
   folder. The layers, names, values and goals equal those of the standard
   project's `attribute.csv.gz` (ADR 0031, ADR 0033).
+- `write_wtw_sparse_project()` rounds each layer's goal to
+  `goal_decimals` decimal places, 7 by default, so its goals equal those
+  the standard project's `-configs.yaml` holds (written by
+  `yaml::write_yaml()`) and the WTW app solves with; `NULL` or `Inf` keeps
+  the metadata's full precision (#171, ADR 0034). yaml is now in
+  `Suggests`, for a test.
 
 ## Example data
 
