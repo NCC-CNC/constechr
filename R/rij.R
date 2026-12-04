@@ -547,25 +547,42 @@ rij_clip_columns <- function(rij, j, drop_empty, layer = NULL) {
   if (!drop_empty) {
     return(x)
   }
+  rij_drop_empty(x, layer)
+}
+
+#' Drop the rows of an rij matrix with no values
+#'
+#' @param x A `dgCMatrix` with row names.
+#' @param layer `NULL` (the default) for a message naming the `rij`
+#'   argument, or the path of the layer `x` was read from, for a message
+#'   naming it, which says the layer is skipped when every row is dropped.
+#' @param where Where the values are looked for, for the message: `"the
+#'   AOI"` (the default) or, for example, `"the planning units"`.
+#' @return `x` without the rows that have no value other than 0 or `NA`,
+#'   which are named in a message; `x` itself (not a copy) when none is
+#'   dropped.
+#' @noRd
+rij_drop_empty <- function(x, layer = NULL, where = "the AOI") {
   values <- !is.na(x@x) & x@x != 0
   keep <- seq_len(nrow(x)) %in% (x@i[values] + 1L)
+  rm(values)
   dropped <- rownames(x)[!keep]
   if (length(dropped) == 0) {
     return(x)
   }
   if (is.null(layer)) {
     cli::cli_inform(
-      "Dropped {length(dropped)} row{?s} of {.arg rij} with no values in the
-      AOI: {.val {dropped}}."
+      "Dropped {length(dropped)} row{?s} of {.arg rij} with no values in
+      {where}: {.val {dropped}}."
     )
   } else if (any(keep)) {
     cli::cli_inform(
       "Dropped {length(dropped)} row{?s} of {.file {layer}} with no values
-      in the AOI: {.val {dropped}}."
+      in {where}: {.val {dropped}}."
     )
   } else {
     cli::cli_inform(
-      "Skipped {.file {layer}}: no values in the AOI."
+      "Skipped {.file {layer}}: no values in {where}."
     )
   }
   x[keep, , drop = FALSE]

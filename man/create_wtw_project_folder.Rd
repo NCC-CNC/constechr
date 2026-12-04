@@ -90,6 +90,7 @@ Other wtw:
 \code{\link[=create_wtw_planning_units]{create_wtw_planning_units()}},
 \code{\link[=dataprep_columns]{dataprep_columns()}},
 \code{\link[=extract_wtw_natdata]{extract_wtw_natdata()}},
+\code{\link[=extract_wtw_natdata_sparse]{extract_wtw_natdata_sparse()}},
 \code{\link[=wtw_layer_metadata]{wtw_layer_metadata()}},
 \code{\link[=wtw_metadata_legends]{wtw_metadata_legends()}},
 \code{\link[=wtw_project_folders]{wtw_project_folders()}}
