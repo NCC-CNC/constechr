@@ -37,8 +37,8 @@ reference:
       - has_concept("raster")
   - title: rij matrices and extraction
     desc: >
-      Read layers as rij matrices, clip them to an AOI, rebuild rasters and
-      extract many layers at once.
+      Read layers as rij matrices, clip them to an AOI, rebuild rasters,
+      extract many layers at once and compute per-layer statistics.
     contents:
       - has_concept("rij")
   - title: NAT_DATA

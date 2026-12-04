@@ -88,6 +88,7 @@ dim(clip_rij_matrix(rij, aoi_raster, template, drop_empty = FALSE))
 Other rij:
 \code{\link[=extract_layers]{extract_layers()}},
 \code{\link[=read_rij_matrix]{read_rij_matrix()}},
+\code{\link[=rij_layer_stats]{rij_layer_stats()}},
 \code{\link[=rij_matrix_to_raster]{rij_matrix_to_raster()}}
 }
 \concept{rij}

@@ -308,3 +308,59 @@
       Error in `rij_matrix_to_raster()`:
       ! `aoi_raster` does not overlap the `template`.
 
+# rij_layer_stats() checks its arguments
+
+    Code
+      rij_layer_stats(as.matrix(rij))
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `rij` must be an rij matrix (a <dgCMatrix>), not a double matrix.
+
+---
+
+    Code
+      rij_layer_stats(unname(rij))
+    Condition
+      Error in `rij_layer_stats()`:
+      ! Every row of `rij` must have a name.
+
+---
+
+    Code
+      rij_layer_stats(rij, max_values = -1)
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `max_values` must be a single whole number, 0 or more, or `Inf`, not -1.
+
+---
+
+    Code
+      rij_layer_stats(rij, max_values = 1.5)
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `max_values` must be a single whole number, 0 or more, or `Inf`, not 1.5.
+
+---
+
+    Code
+      rij_layer_stats(rij, max_values = NA)
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `max_values` must be a single whole number, 0 or more, or `Inf`, not `NA`.
+
+---
+
+    Code
+      rij_layer_stats(rij, max_values = "5")
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `max_values` must be a single whole number, 0 or more, or `Inf`, not a string.
+
+---
+
+    Code
+      rij_layer_stats(rij, max_values = c(1, 2))
+    Condition
+      Error in `rij_layer_stats()`:
+      ! `max_values` must be a single whole number, 0 or more, or `Inf`, not a double vector.
+

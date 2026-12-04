@@ -800,3 +800,187 @@ test_that("rij_matrix_to_raster() checks its arguments", {
     rij_matrix_to_raster(rij, template, terra::shift(aoi_raster, 20000, 0))
   })
 })
+
+# Tests for rij_layer_stats(). stats_matrix() is a hand-made 5-column
+# matrix; each row's values by column are in its comment, with "." where
+# nothing is stored (0), "NA" a stored NA and "0s" a stored zero. Expected
+# values are worked out by hand from those columns.
+
+# A dgCMatrix from a list of rows, each a list of column = value; a value of
+# "zero" is stored as an explicit 0.
+rows_matrix <- function(rows, n_columns) {
+  i <- rep(seq_along(rows), lengths(rows))
+  j <- as.integer(unlist(lapply(rows, names), use.names = FALSE))
+  x <- unlist(lapply(rows, function(r) {
+    vapply(r, function(v) if (identical(v, "zero")) -999 else v, numeric(1))
+  }), use.names = FALSE)
+  m <- Matrix::sparseMatrix(
+    i = i, j = j, x = x, dims = c(length(rows), n_columns),
+    dimnames = list(names(rows), NULL)
+  )
+  m@x[!is.na(m@x) & m@x == -999] <- 0
+  m
+}
+
+stats_matrix <- function() {
+  rows_matrix(
+    list(
+      # 0.5 . 0.25 0.5 .
+      dec = list(`1` = 0.5, `3` = 0.25, `4` = 0.5),
+      # -2 3 . . -2
+      neg = list(`1` = -2, `2` = 3, `5` = -2),
+      # . . . . .
+      empty = list(),
+      # 1 2 3 4 5: no zeros
+      full = list(`1` = 1, `2` = 2, `3` = 3, `4` = 4, `5` = 5),
+      # 7 NA 7 7 0s: the only zero is stored
+      na_zero = list(`1` = 7, `2` = NA, `3` = 7, `4` = 7, `5` = "zero"),
+      # 2 2 2 2 NA: no zeros, as the NA column holds no value
+      na_full = list(`1` = 2, `2` = 2, `3` = 2, `4` = 2, `5` = NA),
+      # NA NA NA NA NA: no values at all
+      all_na = list(`1` = NA, `2` = NA, `3` = NA, `4` = NA, `5` = NA)
+    ),
+    n_columns = 5
+  )
+}
+
+test_that("rij_layer_stats() gives known statistics for each row", {
+  x <- rij_layer_stats(stats_matrix())
+  expect_s3_class(x, "data.frame")
+  expect_identical(
+    names(x),
+    c(
+      "name", "min", "max", "n_values", "n_nonzero", "total",
+      "min_nonzero", "max_nonzero", "n_values_nonzero", "values"
+    )
+  )
+  expect_identical(
+    x$name,
+    c("dec", "neg", "empty", "full", "na_zero", "na_full", "all_na")
+  )
+  expect_identical(x$min, c(0, -2, 0, 1, 0, 2, 0))
+  expect_identical(x$max, c(0.5, 3, 0, 5, 7, 2, 0))
+  expect_identical(x$n_values, c(3L, 3L, 1L, 5L, 2L, 1L, 0L))
+  expect_identical(x$n_nonzero, c(3L, 3L, 0L, 5L, 3L, 4L, 0L))
+  expect_identical(x$total, c(1.25, -1, 0, 15, 21, 8, 0))
+  expect_identical(x$min_nonzero, c(0.25, -2, NA, 1, 7, 2, NA))
+  expect_identical(x$max_nonzero, c(0.5, 3, NA, 5, 7, 2, NA))
+  expect_identical(x$n_values_nonzero, c(2L, 2L, 0L, 5L, 1L, 1L, 0L))
+  expect_identical(
+    x$values,
+    list(
+      c(0, 0.25, 0.5), c(-2, 0, 3), 0, c(1, 2, 3, 4, 5), c(0, 7), 2,
+      numeric(0)
+    )
+  )
+})
+
+test_that("rij_layer_stats() takes the fast path for presence-only rows", {
+  # sp_a: 5 cells, sp_b: 3 cells, of 96; every stored value is 1.
+  rij <- fixture_rij()[c("sp_a", "sp_b"), ]
+  x <- rij_layer_stats(rij)
+  expect_identical(x$name, c("sp_a", "sp_b"))
+  expect_identical(x$min, c(0, 0))
+  expect_identical(x$max, c(1, 1))
+  expect_identical(x$n_values, c(2L, 2L))
+  expect_identical(x$n_nonzero, c(5L, 3L))
+  expect_identical(x$total, c(5, 3))
+  expect_identical(x$min_nonzero, c(1, 1))
+  expect_identical(x$max_nonzero, c(1, 1))
+  expect_identical(x$n_values_nonzero, c(1L, 1L))
+  expect_identical(x$values, list(c(0, 1), c(0, 1)))
+  # The same as the general path: add a row with a value other than 1.
+  general <- rij_layer_stats(fixture_rij()[c("sp_a", "sp_b", "cover"), ])
+  expect_identical(x, general[1:2, ])
+  # Presence-only rows that cover every column, or none.
+  full <- rows_matrix(
+    list(full = list(`1` = 1, `2` = 1), empty = list()),
+    n_columns = 2
+  )
+  x <- rij_layer_stats(full)
+  expect_identical(x$min, c(1, 0))
+  expect_identical(x$max, c(1, 0))
+  expect_identical(x$n_values, c(1L, 1L))
+  expect_identical(x$n_nonzero, c(2L, 0L))
+  expect_identical(x$min_nonzero, c(1, NA))
+  expect_identical(x$values, list(1, 0))
+})
+
+test_that("rij_layer_stats() limits the distinct values with max_values", {
+  # n_values: dec 3, neg 3, empty 1, full 5, na_zero 2, na_full 1, all_na 0.
+  x <- rij_layer_stats(stats_matrix(), max_values = 2)
+  expect_identical(
+    x$values,
+    list(NULL, NULL, 0, NULL, c(0, 7), 2, numeric(0))
+  )
+  x <- rij_layer_stats(stats_matrix(), max_values = 3)
+  expect_identical(
+    x$values,
+    list(c(0, 0.25, 0.5), c(-2, 0, 3), 0, NULL, c(0, 7), 2, numeric(0))
+  )
+  x <- rij_layer_stats(stats_matrix(), max_values = 0)
+  expect_identical(x$values, vector("list", 7))
+  x <- rij_layer_stats(stats_matrix(), max_values = Inf)
+  expect_identical(x$values[[4]], c(1, 2, 3, 4, 5))
+  # The other columns do not depend on max_values.
+  expect_identical(
+    rij_layer_stats(stats_matrix(), max_values = 0)[, 1:9],
+    rij_layer_stats(stats_matrix())[, 1:9]
+  )
+  # Presence-only rows too.
+  x <- rij_layer_stats(fixture_rij()[c("sp_a", "sp_b"), ], max_values = 1)
+  expect_identical(x$values, list(NULL, NULL))
+})
+
+test_that("rij_layer_stats() handles matrices with no columns or rows", {
+  rij <- rows_matrix(list(a = list(), b = list()), n_columns = 0)
+  x <- rij_layer_stats(rij)
+  expect_identical(x$name, c("a", "b"))
+  expect_identical(x$min, c(0, 0))
+  expect_identical(x$max, c(0, 0))
+  expect_identical(x$n_values, c(0L, 0L))
+  expect_identical(x$n_nonzero, c(0L, 0L))
+  expect_identical(x$total, c(0, 0))
+  expect_identical(x$min_nonzero, c(NA_real_, NA_real_))
+  expect_identical(x$values, list(numeric(0), numeric(0)))
+  x <- rij_layer_stats(fixture_rij()[0, ])
+  expect_identical(nrow(x), 0L)
+  expect_identical(names(x), names(rij_layer_stats(fixture_rij())))
+})
+
+test_that("rij_layer_stats() matches the layers as rasters", {
+  # Used by WTW step 04 (wtw-data-prep2): n_values and max must equal
+  # nrow(unique(df)) and max(df) for df, the layer's GeoTIFF read with
+  # terra::as.data.frame(na.rm = TRUE). Here the layers are rebuilt over the
+  # whole template with rij_matrix_to_raster().
+  template <- fixture_template()
+  rows <- list(
+    dec = list(`1` = 0.5, `3` = 0.25, `40` = 0.5, `96` = 0.125),
+    neg = list(`1` = -2, `2` = 3, `50` = -2),
+    empty = list(),
+    full = as.list(stats::setNames(seq_len(96) %% 7 + 1, seq_len(96))),
+    na_zero = list(`1` = 7, `2` = NA, `3` = 7, `4` = "zero"),
+    na_full = as.list(stats::setNames(c(rep(2, 95), NA), seq_len(96)))
+  )
+  rij <- rows_matrix(rows, n_columns = 96)
+  x <- rij_layer_stats(rij, max_values = Inf)
+  r <- rij_matrix_to_raster(rij, template, template)
+  for (k in seq_len(nrow(rij))) {
+    df <- terra::as.data.frame(r[[k]], na.rm = TRUE)
+    expect_identical(x$min[k], min(df[[1]]), label = x$name[k])
+    expect_identical(x$max[k], max(df[[1]]), label = x$name[k])
+    expect_identical(x$n_values[k], nrow(unique(df)), label = x$name[k])
+    expect_identical(x$values[[k]], sort(unique(df[[1]])), label = x$name[k])
+  }
+})
+
+test_that("rij_layer_stats() checks its arguments", {
+  rij <- fixture_rij()
+  expect_snapshot(error = TRUE, rij_layer_stats(as.matrix(rij)))
+  expect_snapshot(error = TRUE, rij_layer_stats(unname(rij)))
+  expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = -1))
+  expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = 1.5))
+  expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = NA))
+  expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = "5"))
+  expect_snapshot(error = TRUE, rij_layer_stats(rij, max_values = c(1, 2)))
+})
