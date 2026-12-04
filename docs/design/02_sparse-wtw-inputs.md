@@ -162,7 +162,21 @@ Steps 04 and 05 read them, as the standard steps read `tifs/`.
 - For an AOI, GeoTIFFs are cropped to the AOI's extent before conversion,
   which is much faster than converting nationally.
 - Statistics are computed from the stored values, never from a dense copy.
-- Peak memory is about twice the largest file (about 21 GB for `ncc_sdm`).
+- Peak memory is at most about twice the largest file (about 21 GB for
+  `ncc_sdm`). Whole-matrix work that would make vectors as long as the
+  stored values (3.5 GB of integers or logicals, 7 GB of doubles or
+  pointers at 875 million values) is avoided where it is not needed:
+  presence-only matrices skip conversion, rows with values are counted in
+  chunks of the stored values, and step 05's value rules index the stored
+  values by row only when a group mixes types.
+- Measured on NAT_DATA_20261202 nationally (issue #172; R's `gc()` max
+  used, 32 GB Windows workstation): step 03 peaks at 17.7 GB in 8 minutes
+  and step 05 at 14.4 GB in 7 minutes (31.5 GB and 29.9 GB before). Each
+  group alone peaks at most at 14.5 GB (`ncc_sdm`: its 10.1 GB matrix
+  plus `rij_layer_stats()`); the rest of step 03's peak is likely garbage
+  R has not yet collected. Non-presence groups still make whole-vector
+  copies in conversion and statistics (about 4 to 5 times the matrix for
+  `eccc_sar`), which is small next to `ncc_sdm`.
 
 ## Planned functions
 

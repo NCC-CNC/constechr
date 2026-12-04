@@ -79,6 +79,17 @@ results or arguments change. The new functions are
   the metadata's full precision (#171, ADR 0034). yaml is now in
   `Suggests`, for a test.
 
+## Other changes
+
+- `extract_wtw_natdata_sparse()` and `write_wtw_sparse_project()` use
+  less memory nationally, with the same outputs (#172). On
+  NAT_DATA_20261202 (no AOI), R's peak fell from 31.5 GB to 17.7 GB in
+  step 03 and from 29.9 GB to 14.4 GB in step 05. Rows with values are
+  now counted in chunks of the stored values, and step 05 applies its
+  weight and include or exclude rules without a vector of each stored
+  value's type: both made vectors as long as the stored values (3.5 to 7
+  GB each for `ncc_sdm`'s 875 million values).
+
 ## Example data
 
 - `inst/extdata/natdata` has a species spreadsheet,

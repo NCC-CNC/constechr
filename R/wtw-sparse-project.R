@@ -630,11 +630,7 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   zero <- !is.na(sums) & sums == 0
   dropped <- NULL
   if (any(zero)) {
-    x <- rij@x
-    has_value <- !is.na(x) & x != 0
-    counts <- tabulate(rij@i[has_value] + 1L, nbins = nrow(rij))
-    counts <- counts[part$row[zero]]
-    rm(x, has_value)
+    counts <- rij_row_counts(rij, nonzero = TRUE)[part$row[zero]]
     reason <- ifelse(
       counts == 0,
       ifelse(
@@ -657,20 +653,16 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   }
 
   # Rules 3 and 4, on the stored values by their row's type
-  type <- part$Type[rij@i + 1L]
-  is_weight <- type == "weight"
-  if (any(is_weight)) {
-    v <- rij@x[is_weight]
-    rij@x[is_weight] <- ifelse(!is.na(v) & v < 0, 0, v)
-  }
-  is_binary <- type %in% c("include", "exclude")
-  if (any(is_binary)) {
-    v <- rij@x[is_binary]
-    v[!is.na(v) & v > 0.5] <- 1
-    v[!is.na(v) & v > -Inf & v <= 0.5] <- 0
-    rij@x[is_binary] <- v
-  }
-  rm(type, is_weight, is_binary)
+  rij <- sparse_apply_rule(rij, part$Type == "weight", function(v) {
+    ifelse(!is.na(v) & v < 0, 0, v)
+  })
+  rij <- sparse_apply_rule(
+    rij, part$Type %in% c("include", "exclude"), function(v) {
+      v[!is.na(v) & v > 0.5] <- 1
+      v[!is.na(v) & v > -Inf & v <= 0.5] <- 0
+      v
+    }
+  )
   rij <- Matrix::drop0(rij)
   # Rule 2: rename themes
   rownames(rij) <- part$out_name
@@ -685,7 +677,7 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
     type = paste(unique(part$Type), collapse = ";"),
     source = paste(unique(stats::na.omit(part$subdir)), collapse = ";"),
     n_layers = nrow(rij), nnz = length(x),
-    presence_only = length(x) > 0 && isTRUE(all(x == 1)),
+    presence_only = length(x) > 0 && isTRUE(min(x) == 1 && max(x) == 1),
     stringsAsFactors = FALSE
   )
   table <- data.frame(
@@ -701,6 +693,33 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
     n_values = stats$n_values, stringsAsFactors = FALSE
   )
   list(table = table, group = group, dropped = dropped)
+}
+
+#' Apply one of step 05's value rules to some rows of a matrix
+#'
+#' A group's rows are usually all of one type, so the stored values are
+#' indexed by row only when some rows but not all take the rule: no vector
+#' as long as the stored values is made for a group whose rows all take it,
+#' or none do.
+#'
+#' @param rij A `dgCMatrix`.
+#' @param rows A logical vector, one per row of `rij`: the rows that take
+#'   the rule.
+#' @param rule A function of a double vector of stored values, returning
+#'   their new values.
+#' @return `rij` with `rule` applied to the stored values of `rows`.
+#' @noRd
+sparse_apply_rule <- function(rij, rows, rule) {
+  if (!any(rows)) {
+    return(rij)
+  }
+  if (all(rows)) {
+    rij@x <- rule(rij@x)
+    return(rij)
+  }
+  k <- rows[rij@i + 1L]
+  rij@x[k] <- rule(rij@x[k])
+  rij
 }
 
 #' The layer table of a sparse project

@@ -563,9 +563,7 @@ rij_clip_columns <- function(rij, j, drop_empty, layer = NULL) {
 #'   dropped.
 #' @noRd
 rij_drop_empty <- function(x, layer = NULL, where = "the AOI") {
-  values <- !is.na(x@x) & x@x != 0
-  keep <- seq_len(nrow(x)) %in% (x@i[values] + 1L)
-  rm(values)
+  keep <- rij_row_counts(x, nonzero = TRUE) > 0
   dropped <- rownames(x)[!keep]
   if (length(dropped) == 0) {
     return(x)
@@ -586,6 +584,34 @@ rij_drop_empty <- function(x, layer = NULL, where = "the AOI") {
     )
   }
   x[keep, , drop = FALSE]
+}
+
+#' Count the stored values in each row of an rij matrix
+#'
+#' Works through the stored values in chunks, so the only vectors made are a
+#' chunk long: no index or logical vector as long as the stored values (3.5
+#' GB each for 875 million values) is made.
+#'
+#' @param x A `dgCMatrix`.
+#' @param nonzero `FALSE` (the default) to count every stored value; `TRUE`
+#'   to count only those that are neither 0 nor `NA` (or `NaN`).
+#' @param chunk The number of stored values handled at a time.
+#' @return An integer vector, one count per row of `x`.
+#' @noRd
+rij_row_counts <- function(x, nonzero = FALSE, chunk = 2^24) {
+  n_rows <- nrow(x)
+  counts <- integer(n_rows)
+  n <- length(x@i)
+  for (k in seq_len(ceiling(n / chunk))) {
+    idx <- seq.int((k - 1) * chunk + 1, min(k * chunk, n))
+    i <- x@i[idx]
+    if (nonzero) {
+      v <- x@x[idx]
+      i <- i[!is.na(v) & v != 0]
+    }
+    counts <- counts + tabulate(i + 1L, nbins = n_rows)
+  }
+  counts
 }
 
 #' Rebuild rasters from an rij matrix
@@ -810,7 +836,7 @@ rij_layer_stats <- function(rij, max_values = 5) {
     check_rij(rij, call)
   }
   check_max_values(max_values, call)
-  counts <- tabulate(rij@i + 1L, nbins = nrow(rij))
+  counts <- rij_row_counts(rij)
   x <- rij@x
   presence_only <- length(x) > 0 && isTRUE(min(x) == 1 && max(x) == 1)
   stats <- if (presence_only) {
