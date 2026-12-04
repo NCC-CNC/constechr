@@ -8,7 +8,8 @@
 # with `rij_dir = "rij"` and `output_dir = "wtw"`, and relies on (ADR 0029):
 # groups.csv's `file` column (relative to `wtw/`) listing matrices that
 # rbind() into every layer; layers.csv's `name`, `metadata_file`, `type`,
-# `title` and a numeric `goal` (NA where the metadata's Goal is empty);
+# `title` and a numeric `goal` (NA where the metadata's Goal is empty,
+# rounded to 7 decimal places as its -configs.yaml holds goals);
 # pu_cells.rds as an integer vector; planning_units.tif; boundary.rds in
 # metres (1 km cells: perimeters 4000, shared edges 1000); and
 # dropped_layers.csv's `name`, including step 03's drops.
@@ -437,6 +438,72 @@ test_that("edited metadata carries through", {
   expect_identical(groups$type[1], "theme;weight")
 })
 
+test_that("goals are rounded to goal_decimals (known answer)", {
+  skip_if_not_installed("prioritizr")
+  metadata <- sparse_metadata()
+  goals <- c(0.588198337575679, 0.0617862704675645)
+  metadata$Goal[1:2] <- format(goals, digits = 15)
+  goal_of <- function(goal_decimals) {
+    project <- sparse_rij_dir()
+    table <- suppressWarnings(write_wtw_sparse_project(
+      project, metadata,
+      goal_decimals = goal_decimals
+    ))
+    layers <- utils::read.csv(
+      file.path(project, "wtw", "layers.csv"),
+      colClasses = c(goal = "numeric")
+    )
+    expect_identical(layers$goal, table$goal)
+    layers$goal[match(c("T_sp_c", "T_sp_a"), layers$name)]
+  }
+  full <- as.numeric(format(goals, digits = 15))
+
+  # The default: 7 decimal places, as the standard project's config
+  expect_identical(goal_of(7), c(0.5881983, 0.0617863))
+  expect_identical(goal_of(3), c(0.588, 0.062))
+  expect_identical(goal_of(0), c(1, 0))
+  expect_identical(goal_of(NULL), full)
+  expect_identical(goal_of(Inf), full)
+})
+
+test_that("goal_decimals = 7 matches yaml::write_yaml() (wtw-data-prep2)", {
+  # The standard project's -configs.yaml holds goals as yaml::write_yaml()
+  # writes them, the goals the WTW app solves with; the sparse goals equal
+  # them for goals from 1e-4 to 1 that are not halfway at the 8th decimal
+  # place (ADR 0034).
+  skip_if_not_installed("yaml")
+  set.seed(171)
+  goals <- c(
+    stats::runif(500, 1e-4, 1),
+    10^stats::runif(500, -4, 0),
+    0.0617862704675645, 0.588198337575679, 1e-4, 1 / 3, 2 / 3, 0.2,
+    0.99999996, 1
+  )
+  scaled <- goals * 1e7
+  tie <- abs(scaled - floor(scaled) - 0.5) < 1e-6
+  goals <- goals[!tie & goals >= 1e-4 & goals <= 1]
+  from_yaml <- vapply(
+    goals, function(x) yaml::yaml.load(yaml::as.yaml(x)), numeric(1)
+  )
+  expect_identical(round(goals, 7), from_yaml)
+})
+
+test_that("goal_decimals is checked", {
+  skip_if_not_installed("prioritizr")
+  project <- sparse_rij_dir()
+  run <- function(x) {
+    write_wtw_sparse_project(project, sparse_metadata(), goal_decimals = x)
+  }
+  expect_snapshot(error = TRUE, {
+    run(-1)
+    run(2.5)
+    run(NA)
+    run(c(3, 7))
+    run("7")
+  })
+  expect_false(dir.exists(file.path(project, "wtw")))
+})
+
 test_that("metadata is read from a file, as step 05 reads it", {
   skip_if_not_installed("prioritizr")
   metadata <- sparse_metadata()
@@ -668,6 +735,8 @@ test_that("the sparse project equals step 05 on the standard format (parity)", {
     # Goals and titles from the metadata, by layer
     k <- match(table$metadata_file, metadata$File)
     expect_identical(table$title, metadata$Name[k])
-    expect_identical(table$goal, suppressWarnings(as.numeric(metadata$Goal[k])))
+    expect_identical(
+      table$goal, round(suppressWarnings(as.numeric(metadata$Goal[k])), 7)
+    )
   }
 })

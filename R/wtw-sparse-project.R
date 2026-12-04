@@ -30,6 +30,11 @@
 #' @param output_dir The folder the sparse inputs are written to, as a path
 #'   relative to `project_dir`, other than `rij_dir`. The default, `"wtw"`, is
 #'   the project's WTW folder, where the standard format writes its files.
+#' @param goal_decimals The decimal places each layer's goal is rounded to
+#'   ([round()]): a single whole number of 0 or more, or `NULL` or `Inf` to
+#'   keep the metadata's full precision. The default, 7, gives the goals the
+#'   standard project's `-configs.yaml` holds, as `yaml::write_yaml()`
+#'   writes them, which are the goals the WTW app solves with (ADR 0034).
 #' @param overwrite A single logical: `TRUE` (the default) replaces existing
 #'   files; `FALSE` stops with an error, before anything is written, if a
 #'   file to write exists.
@@ -52,9 +57,10 @@
 #'    other than `"theme"`, `"weight"`, `"include"` or `"exclude"` (3).
 #'    Also an error: two metadata rows with the same `File`, a `Goal` that
 #'    is not a number, and two layers with the same name after the theme
-#'    rename. Step 05's check 4, manual legends against each layer's values,
-#'    is left to the caller, which has `layers.csv`'s `values` and
-#'    `n_values` columns for it.
+#'    rename; and a `goal_decimals` that is not a whole number of 0 or
+#'    more, `NULL` or `Inf`. Step 05's check 4, manual legends against
+#'    each layer's values, is left to the caller, which has
+#'    `layers.csv`'s `values` and `n_values` columns for it.
 #' 3. **Step 05's rules**, in step 05's order, for each layer:
 #'    1. a layer whose values sum to 0 (stored `NA` values ignored) is
 #'       dropped, with a warning naming its `File`; step 05 tests the sum,
@@ -86,14 +92,22 @@
 #'    the raster has no CRS). Then its rows and columns are subset to the
 #'    planning units, in planning-unit order. Nationally that is about 22
 #'    million neighbour pairs.
-#' 7. **Statistics** in `layers.csv` come from [rij_layer_stats()] on the
+#' 7. **Goals**: each layer's `Goal` is rounded to `goal_decimals` decimal
+#'    places with [round()], in `layers.csv` and the returned table. With
+#'    the default, 7, they equal the goals of the standard project's
+#'    `-configs.yaml`, which `yaml::write_yaml()` writes with 7 decimal
+#'    places, for goals from 1e-4 to 1. They differ only for a goal exactly
+#'    halfway at the 8th decimal place, and for goals below 1e-4, which
+#'    yaml writes in scientific notation. With `NULL` or `Inf` the goals
+#'    keep the metadata's full precision. The metadata is not changed.
+#' 8. **Statistics** in `layers.csv` come from [rij_layer_stats()] on the
 #'    final matrices.
 #'
 #' The other fields of each layer come from the metadata, so edits to
 #' `wtw-metadata.csv` (goals, names, legends) carry through, as they do in
 #' the standard format. Memory: one group matrix at a time, about two to
 #' three times its size while the rules are applied; the matrices are never
-#' made dense. Decisions are recorded in ADR 0031 and ADR 0033.
+#' made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
 #'
 #' @section Files written:
 #' In `<project_dir>/<output_dir>/`:
@@ -130,7 +144,8 @@
 #'   row in it), `name` (its row name); the metadata's fields, lower-cased:
 #'   `type`, `theme`, `title` (`Name`), `legend`, `values`, `color`,
 #'   `labels`, `unit`, `provenance`, `visible`, `hidden`, `downloadable`
-#'   (text, `NA` where missing), `goal` (a number, `NA` where missing) and
+#'   (text, `NA` where missing), `goal` (a number rounded to
+#'   `goal_decimals` decimal places, `NA` where missing) and
 #'   `metadata_file` (`File`); then statistics of the final values over the
 #'   planning units, from [rij_layer_stats()]: `n_pu` (planning units with
 #'   a non-zero value), `total`, `min_nonzero`, `max` and `n_values`
@@ -189,18 +204,19 @@ write_wtw_sparse_project <- function(project_dir,
                                        "wtw-metadata.csv"
                                      ),
                                      rij_dir = "rij", output_dir = "wtw",
-                                     overwrite = TRUE) {
+                                     goal_decimals = 7, overwrite = TRUE) {
   call <- environment()
   check_project_dir(project_dir, call, null_ok = FALSE)
   check_project_file(rij_dir, "rij_dir", call, folder = TRUE)
   check_project_file(output_dir, "output_dir", call, folder = TRUE)
   check_distinct_files(list(rij_dir = rij_dir, output_dir = output_dir), call)
+  check_goal_decimals(goal_decimals, call)
   check_flag(overwrite, "overwrite", call)
 
   in_dir <- file.path(project_dir, rij_dir)
   layers <- read_sparse_rij_dir(in_dir, call)
   meta <- read_wtw_metadata(metadata, call)
-  plan <- sparse_project_plan(layers, meta, call)
+  plan <- sparse_project_plan(layers, meta, goal_decimals, call)
 
   out_dir <- file.path(project_dir, output_dir)
   fixed <- c(
@@ -432,18 +448,49 @@ guess_csv_encoding <- function(path) {
   if (validUTF8(rawToChar(bytes))) "UTF-8" else "CP1252"
 }
 
+#' Check the goal_decimals argument
+#'
+#' @param x The value given.
+#' @param call The environment that errors name.
+#' @return `x`, invisibly; an error if it is not `NULL`, `Inf` or a single
+#'   whole number of 0 or more.
+#' @noRd
+check_goal_decimals <- function(x, call) {
+  whole <- assertthat::is.number(x) && !is.na(x) && x >= 0 &&
+    (is.infinite(x) || x == round(x))
+  ok <- is.null(x) || whole
+  if (!ok) {
+    given <- if (assertthat::is.number(x)) {
+      "{.val {x}}"
+    } else {
+      "{.obj_type_friendly {x}}"
+    }
+    cli::cli_abort(
+      paste0(
+        "{.arg goal_decimals} must be a whole number of 0 or more, ",
+        "{.code NULL} or {.code Inf}, not ", given, "."
+      ),
+      call = call
+    )
+  }
+  invisible(x)
+}
+
 #' Join the sparse layers to their metadata, checked, in output order
 #'
 #' @param layers The table from `read_sparse_rij_dir()`.
 #' @param meta The table from `read_wtw_metadata()`.
+#' @param goal_decimals The decimal places goals are rounded to, or `NULL`
+#'   or `Inf` for full precision.
 #' @param call The environment that errors name.
 #' @return `layers` with each layer's metadata row (`meta_row`), the
-#'   metadata's columns and `out_name` (the name after the theme rename),
+#'   metadata's columns, `goal` (rounded to `goal_decimals`) and `out_name`
+#'   (the name after the theme rename),
 #'   ordered by group (in `layers`' order) and then by metadata row; an
 #'   error for step 05's checks 1 to 3 and the other checks of
 #'   `write_wtw_sparse_project()`'s Method.
 #' @noRd
-sparse_project_plan <- function(layers, meta, call) {
+sparse_project_plan <- function(layers, meta, goal_decimals, call) {
   rows <- function(i) {
     paste0(
       "Row ", i, ": ", meta$File[i], " (Name: ", meta$Name[i], ", Type: ",
@@ -515,6 +562,9 @@ sparse_project_plan <- function(layers, meta, call) {
   k <- match(layers$metadata_file, meta$File)
   plan <- cbind(layers, meta_row = k, meta[k, ], stringsAsFactors = FALSE)
   plan$goal <- goal[k]
+  if (!is.null(goal_decimals) && is.finite(goal_decimals)) {
+    plan$goal <- round(plan$goal, goal_decimals)
+  }
   plan$out_name <- ifelse(
     plan$Type == "theme", gsub(".", "_", plan$name, fixed = TRUE), plan$name
   )

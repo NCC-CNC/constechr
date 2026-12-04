@@ -9,6 +9,7 @@ write_wtw_sparse_project(
   metadata = file.path(project_dir, "wtw", "metadata", "wtw-metadata.csv"),
   rij_dir = "rij",
   output_dir = "wtw",
+  goal_decimals = 7,
   overwrite = TRUE
 )
 }
@@ -39,6 +40,12 @@ relative to \code{project_dir}. The default, \code{"rij"}, is its default.}
 relative to \code{project_dir}, other than \code{rij_dir}. The default, \code{"wtw"}, is
 the project's WTW folder, where the standard format writes its files.}
 
+\item{goal_decimals}{The decimal places each layer's goal is rounded to
+(\code{\link[=round]{round()}}): a single whole number of 0 or more, or \code{NULL} or \code{Inf} to
+keep the metadata's full precision. The default, 7, gives the goals the
+standard project's \code{-configs.yaml} holds, as \code{yaml::write_yaml()}
+writes them, which are the goals the WTW app solves with (ADR 0034).}
+
 \item{overwrite}{A single logical: \code{TRUE} (the default) replaces existing
 files; \code{FALSE} stops with an error, before anything is written, if a
 file to write exists.}
@@ -50,7 +57,8 @@ of the matrices written, by group and row, and the columns \code{group},
 row in it), \code{name} (its row name); the metadata's fields, lower-cased:
 \code{type}, \code{theme}, \code{title} (\code{Name}), \code{legend}, \code{values}, \code{color},
 \code{labels}, \code{unit}, \code{provenance}, \code{visible}, \code{hidden}, \code{downloadable}
-(text, \code{NA} where missing), \code{goal} (a number, \code{NA} where missing) and
+(text, \code{NA} where missing), \code{goal} (a number rounded to
+\code{goal_decimals} decimal places, \code{NA} where missing) and
 \code{metadata_file} (\code{File}); then statistics of the final values over the
 planning units, from \code{\link[=rij_layer_stats]{rij_layer_stats()}}: \code{n_pu} (planning units with
 a non-zero value), \code{total}, \code{min_nonzero}, \code{max} and \code{n_values}
@@ -87,9 +95,10 @@ a layer of \code{layers.csv} (1); layers with no metadata row (2); a \code{Type}
 other than \code{"theme"}, \code{"weight"}, \code{"include"} or \code{"exclude"} (3).
 Also an error: two metadata rows with the same \code{File}, a \code{Goal} that
 is not a number, and two layers with the same name after the theme
-rename. Step 05's check 4, manual legends against each layer's values,
-is left to the caller, which has \code{layers.csv}'s \code{values} and
-\code{n_values} columns for it.
+rename; and a \code{goal_decimals} that is not a whole number of 0 or
+more, \code{NULL} or \code{Inf}. Step 05's check 4, manual legends against
+each layer's values, is left to the caller, which has
+\code{layers.csv}'s \code{values} and \code{n_values} columns for it.
 \item \strong{Step 05's rules}, in step 05's order, for each layer:
 \enumerate{
 \item a layer whose values sum to 0 (stored \code{NA} values ignored) is
@@ -123,6 +132,14 @@ linear unit in metres (\code{terra::linearUnits()}, GDAL's factor; 1 when
 the raster has no CRS). Then its rows and columns are subset to the
 planning units, in planning-unit order. Nationally that is about 22
 million neighbour pairs.
+\item \strong{Goals}: each layer's \code{Goal} is rounded to \code{goal_decimals} decimal
+places with \code{\link[=round]{round()}}, in \code{layers.csv} and the returned table. With
+the default, 7, they equal the goals of the standard project's
+\code{-configs.yaml}, which \code{yaml::write_yaml()} writes with 7 decimal
+places, for goals from 1e-4 to 1. They differ only for a goal exactly
+halfway at the 8th decimal place, and for goals below 1e-4, which
+yaml writes in scientific notation. With \code{NULL} or \code{Inf} the goals
+keep the metadata's full precision. The metadata is not changed.
 \item \strong{Statistics} in \code{layers.csv} come from \code{\link[=rij_layer_stats]{rij_layer_stats()}} on the
 final matrices.
 }
@@ -131,7 +148,7 @@ The other fields of each layer come from the metadata, so edits to
 \code{wtw-metadata.csv} (goals, names, legends) carry through, as they do in
 the standard format. Memory: one group matrix at a time, about two to
 three times its size while the rules are applied; the matrices are never
-made dense. Decisions are recorded in ADR 0031 and ADR 0033.
+made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
 }
 
 \section{Files written}{
@@ -171,7 +188,8 @@ lists the matrices.
 natdata_dir <- system.file("extdata", "natdata", package = "constechr")
 catalogue <- read_natdata_metadata(natdata_dir, active_only = FALSE)
 layers <- read_natdata_metadata(natdata_dir)
-layers <- layers[layers$type == "weight" | layers$file_name == "features.rds", ]
+keep <- layers$type == "weight" | layers$file_name == "features.rds"
+layers <- layers[keep, ]
 project_dir <- file.path(tempdir(), "wtw_sparse_project")
 aoi <- system.file("extdata", "aoi.gpkg", package = "constechr")
 

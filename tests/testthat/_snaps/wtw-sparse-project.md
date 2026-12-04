@@ -1,3 +1,31 @@
+# goal_decimals is checked
+
+    Code
+      run(-1)
+    Condition
+      Error in `write_wtw_sparse_project()`:
+      ! `goal_decimals` must be a whole number of 0 or more, `NULL` or `Inf`, not -1.
+    Code
+      run(2.5)
+    Condition
+      Error in `write_wtw_sparse_project()`:
+      ! `goal_decimals` must be a whole number of 0 or more, `NULL` or `Inf`, not 2.5.
+    Code
+      run(NA)
+    Condition
+      Error in `write_wtw_sparse_project()`:
+      ! `goal_decimals` must be a whole number of 0 or more, `NULL` or `Inf`, not `NA`.
+    Code
+      run(c(3, 7))
+    Condition
+      Error in `write_wtw_sparse_project()`:
+      ! `goal_decimals` must be a whole number of 0 or more, `NULL` or `Inf`, not a double vector.
+    Code
+      run("7")
+    Condition
+      Error in `write_wtw_sparse_project()`:
+      ! `goal_decimals` must be a whole number of 0 or more, `NULL` or `Inf`, not a string.
+
 # checks 1 to 3 and the other metadata checks stop
 
     Code
