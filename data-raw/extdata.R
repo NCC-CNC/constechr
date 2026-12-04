@@ -10,7 +10,8 @@
 # - natdata/: a NAT_DATA-like folder, write_fixture_natdata(): _1km/idx.tif
 #   (the template, as template.tif), themes/species/features.rds,
 #   themes/habitat/cover.tif and WTW_NAT_PREP_METADATA.csv
-#   (fixture_catalogue(), with NAT_DATA's byte order mark and header).
+#   (fixture_catalogue(), with NAT_DATA's byte order mark and header) and
+#   WTW_NAT_SPECIES_METADATA.xlsx (fixture_species(), written with openxlsx).
 
 source(file.path("tests", "testthat", "helper-fixtures.R"))
 
@@ -34,3 +35,12 @@ saveRDS(fixture_rij(), file.path(dir, "rij.rds"))
 natdata <- file.path(dir, "natdata")
 unlink(natdata, recursive = TRUE)
 write_fixture_natdata(natdata)
+
+# natdata/WTW_NAT_SPECIES_METADATA.xlsx: fixture_species(), one sheet per
+# list element. openxlsx is used here only, not as a package dependency
+# (readxl, in Suggests, reads it back).
+openxlsx::write.xlsx(
+  fixture_species(),
+  file.path(natdata, "WTW_NAT_SPECIES_METADATA.xlsx"),
+  keepNA = FALSE
+)

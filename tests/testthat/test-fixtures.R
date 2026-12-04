@@ -174,3 +174,20 @@ test_that("inst/extdata/natdata matches the fixtures", {
     readLines(expected, encoding = "UTF-8")
   )
 })
+
+test_that("inst/extdata/natdata's species spreadsheet matches the fixture", {
+  skip_if_not_installed("readxl")
+  path <- system.file(
+    "extdata", "natdata", "WTW_NAT_SPECIES_METADATA.xlsx",
+    package = "constechr"
+  )
+  expect_true(file.exists(path))
+  expected <- fixture_species()
+  expect_identical(readxl::excel_sheets(path), names(expected))
+  for (s in names(expected)) {
+    expect_equal(
+      as.data.frame(readxl::read_excel(path, sheet = s)), expected[[s]],
+      tolerance = 1e-12
+    )
+  }
+})

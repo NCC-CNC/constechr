@@ -105,7 +105,7 @@ test_that("read_natdata_metadata() keeps active rows and adds file, subdir", {
   expect_identical(x$file_name, c("features.rds", "cover.tif", "cover.tif"))
   expect_identical(x$prefix, c("T_", "T_", "W_"))
   expect_identical(x$datatype, c("INT1U", "INT2U", "FLT4S"))
-  expect_identical(x$wtw_file_name, c("", "", ""))
+  expect_identical(x$wtw_file_name, c("", "T_cover.tif", "W_cover.tif"))
   expect_identical(x$active, c(TRUE, TRUE, TRUE))
 
   # The added columns
@@ -673,4 +673,47 @@ test_that("create_1km_grid() gives clear errors", {
   expect_snapshot(error = TRUE, {
     create_1km_grid(fixture_aoi("outside"), natdata)
   })
+})
+
+# --- read_natdata_species_metadata() -----------------------------------------
+
+test_that("read_natdata_species_metadata() reads every sheet as readxl does", {
+  skip_if_not_installed("readxl")
+  natdata <- system.file("extdata", "natdata", package = "constechr")
+  x <- read_natdata_species_metadata(natdata)
+  expect_type(x, "list")
+  expect_identical(names(x), "SPECIES")
+  expect_s3_class(x$SPECIES, "data.frame")
+  expect_equal(
+    as.data.frame(x$SPECIES), fixture_species()$SPECIES,
+    tolerance = 1e-12
+  )
+  # Types as readxl guesses them: an empty column is logical
+  expect_type(x$SPECIES$Threat, "logical")
+  expect_type(x$SPECIES$Goal, "double")
+  # The same as reading each sheet with read_excel(), as step 04 did
+  path <- file.path(natdata, "WTW_NAT_SPECIES_METADATA.xlsx")
+  expect_identical(x$SPECIES, readxl::read_excel(path, sheet = "SPECIES"))
+})
+
+test_that("read_natdata_species_metadata() checks its arguments", {
+  skip_if_not_installed("readxl")
+  natdata <- system.file("extdata", "natdata", package = "constechr")
+  expect_error(
+    read_natdata_species_metadata(file.path(tempdir(), "no_such_folder")),
+    "must be an existing folder"
+  )
+  expect_snapshot(read_natdata_species_metadata(1), error = TRUE)
+  expect_snapshot(
+    read_natdata_species_metadata(natdata, file = NA_character_),
+    error = TRUE
+  )
+  expect_error(
+    read_natdata_species_metadata(natdata, file = "missing.xlsx"),
+    "must be an existing file"
+  )
+  expect_error(
+    read_natdata_species_metadata(natdata, file = "WTW_NAT_PREP_METADATA.csv"),
+    "could not be read as a spreadsheet"
+  )
 })
