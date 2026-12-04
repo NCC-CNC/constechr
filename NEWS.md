@@ -37,6 +37,18 @@
 - `read_natdata_species_metadata()` reads NAT_DATA's
   `WTW_NAT_SPECIES_METADATA.xlsx`, one data frame per sheet, as step 04
   read it (#161). It needs readxl, now in `Suggests`.
+- `extract_wtw_natdata_sparse()` is the sparse format's step 03 (#162):
+  for an AOI's planning units, or nationally with `aoi_raster = NULL`, it
+  writes one rij matrix per group (`species/<stem>.rds` per NAT_DATA
+  `.rds` file, `<type>_<folder>.rds` for GeoTIFF layers) to the project's
+  `rij` folder, with `planning_units.tif`, `pu_cells.rds`, `layers.csv`
+  (the layers' catalogue fields and `rij_layer_stats()` statistics,
+  doubles at full precision) and `dropped_layers.csv`. Features are named,
+  dropped and converted to their data type as `extract_wtw_natdata()`
+  writes them, so each value equals the standard format's GeoTIFF; a value
+  the data type cannot hold is an error. National `.rds` files are used
+  without copies, and for an AOI GeoTIFFs are read on the AOI's extent
+  (ADR 0031, ADR 0032).
 
 ## Example data
 

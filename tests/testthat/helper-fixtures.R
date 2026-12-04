@@ -444,6 +444,15 @@ fixture_catalogue <- function() {
   )
 }
 
+# The fixture catalogue with the theme layer cover.tif's prefix H_, not T_,
+# so its feature is not named T_cover like features.rds's cover feature:
+# extract_wtw_natdata_sparse() needs names unique across groups.
+sparse_catalogue <- function() {
+  x <- fixture_catalogue()
+  x$prefix[2] <- "H_"
+  x
+}
+
 # Writes a catalogue data frame to `path` as NAT_DATA writes
 # WTW_NAT_PREP_METADATA.csv: UTF-8 with a byte order mark (`bom`), column
 # names as they are and unquoted, fields quoted only when they hold a comma

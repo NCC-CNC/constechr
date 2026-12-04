@@ -148,7 +148,10 @@ Step 03 in the sparse format writes to `<project_dir>/rij/`:
 - `layers.csv` with `group`, `file`, `row`, `name`, `metadata_file` (the
   standard GeoTIFF's file name, `<name>.tif`), `subdir` (the catalogue
   `path`), `product_id`, `type`, `datatype` and the `rij_layer_stats()`
-  columns (issue #160).
+  columns (issue #160), with doubles and the `values` column written at
+  full precision, so they read back identical (ADR 0032).
+
+`extract_wtw_natdata_sparse()` writes them (issue #162).
 
 Steps 04 and 05 read them, as the standard steps read `tifs/`.
 
