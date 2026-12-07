@@ -173,7 +173,8 @@ the building blocks it calls.
 
 Other natdata:
 [`natdata_template()`](https://ncc-cnc.github.io/constechr/reference/natdata_template.md),
-[`read_natdata_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.md)
+[`read_natdata_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.md),
+[`read_natdata_species_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_species_metadata.md)
 
 ## Examples
 

@@ -54,7 +54,8 @@ with `value = "template"` its values.
 
 Other natdata:
 [`create_1km_grid()`](https://ncc-cnc.github.io/constechr/reference/create_1km_grid.md),
-[`read_natdata_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.md)
+[`read_natdata_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.md),
+[`read_natdata_species_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_species_metadata.md)
 
 ## Examples
 

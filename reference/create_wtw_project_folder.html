@@ -19,7 +19,7 @@ that step 01 also writes."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -41,7 +41,7 @@ that step 01 also writes."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Create the folders of a Where To Work project</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.4.1/R/wtw.R" class="external-link"><code>R/wtw.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.0/R/wtw.R" class="external-link"><code>R/wtw.R</code></a></small>
       <div class="d-none name"><code>create_wtw_project_folder.Rd</code></div>
     </div>
 
@@ -121,6 +121,10 @@ Decisions are recorded in ADR 0021.</p>
 <code><a href="create_wtw_planning_units.html">create_wtw_planning_units()</a></code>,
 <code><a href="dataprep_columns.html">dataprep_columns()</a></code>,
 <code><a href="extract_wtw_natdata.html">extract_wtw_natdata()</a></code>,
+<code><a href="extract_wtw_natdata_sparse.html">extract_wtw_natdata_sparse()</a></code>,
+<code><a href="write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code>,
+<code><a href="wtw_layer_metadata.html">wtw_layer_metadata()</a></code>,
+<code><a href="wtw_metadata_legends.html">wtw_metadata_legends()</a></code>,
 <code><a href="wtw_project_folders.html">wtw_project_folders()</a></code></p></div>
     </div>
 
@@ -164,8 +168,8 @@ Decisions are recorded in ADR 0021.</p>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"other_layout"</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"aoi"</span>, <span class="st">"rasters/themes"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">paths</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/Rtmp8Jehwu/other_layout/aoi"           </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "/tmp/Rtmp8Jehwu/other_layout/rasters/themes"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "/tmp/RtmpBy2uQp/other_layout/aoi"           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [2] "/tmp/RtmpBy2uQp/other_layout/rasters/themes"</span>
 </code></pre></div>
     </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

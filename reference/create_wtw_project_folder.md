@@ -80,6 +80,10 @@ Other wtw:
 [`create_wtw_planning_units()`](https://ncc-cnc.github.io/constechr/reference/create_wtw_planning_units.md),
 [`dataprep_columns()`](https://ncc-cnc.github.io/constechr/reference/dataprep_columns.md),
 [`extract_wtw_natdata()`](https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata.md),
+[`extract_wtw_natdata_sparse()`](https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.md),
+[`write_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/write_wtw_sparse_project.md),
+[`wtw_layer_metadata()`](https://ncc-cnc.github.io/constechr/reference/wtw_layer_metadata.md),
+[`wtw_metadata_legends()`](https://ncc-cnc.github.io/constechr/reference/wtw_metadata_legends.md),
 [`wtw_project_folders()`](https://ncc-cnc.github.io/constechr/reference/wtw_project_folders.md)
 
 ## Examples
@@ -123,6 +127,6 @@ paths <- create_wtw_project_folder(
   file.path(tempdir(), "other_layout"), c("aoi", "rasters/themes")
 )
 paths
-#> [1] "/tmp/Rtmp8Jehwu/other_layout/aoi"           
-#> [2] "/tmp/Rtmp8Jehwu/other_layout/rasters/themes"
+#> [1] "/tmp/RtmpBy2uQp/other_layout/aoi"           
+#> [2] "/tmp/RtmpBy2uQp/other_layout/rasters/themes"
 ```

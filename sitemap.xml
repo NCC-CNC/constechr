@@ -9,6 +9,7 @@
 <url><loc>https://ncc-cnc.github.io/constechr/reference/align_raster.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/clip_rij_matrix.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/constechr-package.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/convert_to_datatype.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/create_1km_grid.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/create_dataprep_template.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/create_wtw_planning_units.html</loc></url>
@@ -16,6 +17,7 @@
 <url><loc>https://ncc-cnc.github.io/constechr/reference/dataprep_columns.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/extract_layers.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/geodesic_boundary_matrix.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/index.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/natdata_template.html</loc></url>
@@ -24,10 +26,15 @@
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_aoi.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_layer.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/read_natdata_species_metadata.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_rij_matrix.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/rij_matrix_to_raster.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/write_raster_file.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/write_rasters.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/write_wtw_sparse_project.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/wtw_layer_metadata.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/wtw_metadata_legends.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/wtw_project_folders.html</loc></url>
 </urlset>
 

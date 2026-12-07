@@ -91,6 +91,7 @@ to put a raster on the template's grid first.
 Other rij:
 [`clip_rij_matrix()`](https://ncc-cnc.github.io/constechr/reference/clip_rij_matrix.md),
 [`extract_layers()`](https://ncc-cnc.github.io/constechr/reference/extract_layers.md),
+[`rij_layer_stats()`](https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.md),
 [`rij_matrix_to_raster()`](https://ncc-cnc.github.io/constechr/reference/rij_matrix_to_raster.md)
 
 ## Examples

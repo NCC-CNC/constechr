@@ -83,7 +83,8 @@ to make `aoi_raster`.
 Other rij:
 [`clip_rij_matrix()`](https://ncc-cnc.github.io/constechr/reference/clip_rij_matrix.md),
 [`extract_layers()`](https://ncc-cnc.github.io/constechr/reference/extract_layers.md),
-[`read_rij_matrix()`](https://ncc-cnc.github.io/constechr/reference/read_rij_matrix.md)
+[`read_rij_matrix()`](https://ncc-cnc.github.io/constechr/reference/read_rij_matrix.md),
+[`rij_layer_stats()`](https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.md)
 
 ## Examples
 

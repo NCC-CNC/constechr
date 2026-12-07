@@ -93,7 +93,8 @@ to extract the layers for an area of interest.
 
 Other natdata:
 [`create_1km_grid()`](https://ncc-cnc.github.io/constechr/reference/create_1km_grid.md),
-[`natdata_template()`](https://ncc-cnc.github.io/constechr/reference/natdata_template.md)
+[`natdata_template()`](https://ncc-cnc.github.io/constechr/reference/natdata_template.md),
+[`read_natdata_species_metadata()`](https://ncc-cnc.github.io/constechr/reference/read_natdata_species_metadata.md)
 
 ## Examples
 

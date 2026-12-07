@@ -85,6 +85,7 @@ for projected rasters and for polygons.
 
 Other raster:
 [`align_raster()`](https://ncc-cnc.github.io/constechr/reference/align_raster.md),
+[`convert_to_datatype()`](https://ncc-cnc.github.io/constechr/reference/convert_to_datatype.md),
 [`polygonize_raster()`](https://ncc-cnc.github.io/constechr/reference/polygonize_raster.md),
 [`write_raster_file()`](https://ncc-cnc.github.io/constechr/reference/write_raster_file.md),
 [`write_rasters()`](https://ncc-cnc.github.io/constechr/reference/write_rasters.md)

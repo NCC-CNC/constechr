@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.4.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -73,7 +73,7 @@
       </dl></div><div class="section level2">
       <h2 id="rasters">Rasters<a class="anchor" aria-label="anchor" href="#rasters"></a></h2>
 
-      <div class="section-desc"><p>Align, polygonize and write rasters, and build the boundary matrix of a lat/long raster.</p></div>
+      <div class="section-desc"><p>Align, polygonize and write rasters, convert values to a raster data type, and build the boundary matrix of a lat/long raster.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -86,6 +86,13 @@
 
         </dt>
         <dd>Align a raster to a template</dd>
+
+        <dt>
+
+          <code><a href="convert_to_datatype.html">convert_to_datatype()</a></code>
+
+        </dt>
+        <dd>Convert values to a raster data type</dd>
 
         <dt>
 
@@ -117,7 +124,7 @@
       </dl></div><div class="section level2">
       <h2 id="rij-matrices-and-extraction">rij matrices and extraction<a class="anchor" aria-label="anchor" href="#rij-matrices-and-extraction"></a></h2>
 
-      <div class="section-desc"><p>Read layers as rij matrices, clip them to an AOI, rebuild rasters and extract many layers at once.</p></div>
+      <div class="section-desc"><p>Read layers as rij matrices, clip them to an AOI, rebuild rasters, extract many layers at once and compute per-layer statistics.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -147,6 +154,13 @@
 
         <dt>
 
+          <code><a href="rij_layer_stats.html">rij_layer_stats()</a></code>
+
+        </dt>
+        <dd>Per-layer statistics of an rij matrix</dd>
+
+        <dt>
+
           <code><a href="rij_matrix_to_raster.html">rij_matrix_to_raster()</a></code>
 
         </dt>
@@ -154,7 +168,7 @@
       </dl></div><div class="section level2">
       <h2 id="nat-data">NAT_DATA<a class="anchor" aria-label="anchor" href="#nat-data"></a></h2>
 
-      <div class="section-desc"><p>The national template, layer catalogue and 1 km planning units.</p></div>
+      <div class="section-desc"><p>The national template, layer catalogue, species spreadsheet and 1 km planning units.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -181,10 +195,17 @@
 
         </dt>
         <dd>Read the NAT_DATA layer catalogue</dd>
+
+        <dt>
+
+          <code><a href="read_natdata_species_metadata.html">read_natdata_species_metadata()</a></code>
+
+        </dt>
+        <dd>Read the NAT_DATA species spreadsheet</dd>
       </dl></div><div class="section level2">
       <h2 id="where-to-work-projects">Where To Work projects<a class="anchor" aria-label="anchor" href="#where-to-work-projects"></a></h2>
 
-      <div class="section-desc"><p>Project folders, planning units, NAT_DATA extraction and templates.</p></div>
+      <div class="section-desc"><p>Project folders, planning units, NAT_DATA extraction, templates and layer metadata.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -225,6 +246,34 @@
 
         </dt>
         <dd>Extract NAT_DATA layers into a Where To Work project</dd>
+
+        <dt>
+
+          <code><a href="extract_wtw_natdata_sparse.html">extract_wtw_natdata_sparse()</a></code>
+
+        </dt>
+        <dd>Extract NAT_DATA layers into sparse Where To Work inputs</dd>
+
+        <dt>
+
+          <code><a href="write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code>
+
+        </dt>
+        <dd>Write a sparse Where To Work project from sparse layers and metadata</dd>
+
+        <dt>
+
+          <code><a href="wtw_layer_metadata.html">wtw_layer_metadata()</a></code>
+
+        </dt>
+        <dd>Where To Work layer metadata from layer statistics</dd>
+
+        <dt>
+
+          <code><a href="wtw_metadata_legends.html">wtw_metadata_legends()</a></code>
+
+        </dt>
+        <dd>Colours and labels of Where To Work layers with one or two values</dd>
 
         <dt>
 
