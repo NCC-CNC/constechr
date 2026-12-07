@@ -1,6 +1,6 @@
 Package: constechr
 Title: Shared Functions for Conservation Technology Tools
-Version: 0.4.1
+Version: 0.5.0
 Authors@R: c(
     person("Shaun", "Astbury", , "shaun.astbury@natureconservancy.ca", role = c("aut", "cre")),
     person("Nature Conservancy of Canada", role = "cph")
@@ -23,7 +23,9 @@ Imports:
     terra
 Suggests:
     prioritizr,
-    testthat (>= 3.0.0)
+    readxl,
+    testthat (>= 3.0.0),
+    yaml
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-CA

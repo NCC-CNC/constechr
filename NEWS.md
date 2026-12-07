@@ -1,5 +1,102 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr 0.5.0
+
+Adds the sparse format of the Where To Work (WTW) data prep, for an AOI or
+national, with the processing rules it shares with the standard format
+(milestone "Sparse WTW inputs (v0.5.0)", issues #158 to #163, ADR 0031).
+Tools install it with `pak::pak("NCC-CNC/constechr@v0.5.0")`. A minor
+release, since it adds functions (ADR 0004); no existing function's
+results or arguments change. The new functions are
+`convert_to_datatype()`, `rij_layer_stats()`,
+`read_natdata_species_metadata()`, `wtw_layer_metadata()`,
+`wtw_metadata_legends()`, `extract_wtw_natdata_sparse()` and
+`write_wtw_sparse_project()`.
+
+## New functions
+
+- `convert_to_datatype()` returns values exactly as writing them to a
+  GeoTIFF of one of terra's data types and reading them back would give,
+  without writing a file (#159). It takes a numeric vector, a matrix or a
+  `dgCMatrix` (whose zeros after conversion are dropped). Integer types
+  round halves away from zero with `round_int = TRUE`, as
+  `write_raster_file()` does; values a type cannot hold become `NA`;
+  `FLT4S` keeps single precision. The sparse WTW inputs use it so their
+  values match the standard format's (ADR 0031).
+- `rij_layer_stats()` computes per-layer statistics of an rij matrix from
+  its stored values, without a dense copy (#160). Over every column, zeros
+  included: `min`, `max` and `n_values` (the number of distinct values),
+  as `terra::as.data.frame(na.rm = TRUE)` of the layer as a raster gives
+  them. Over the non-zero values: `n_nonzero`, `total`, `min_nonzero`,
+  `max_nonzero` and `n_values_nonzero`. A list column holds the sorted
+  distinct values of rows with at most `max_values` of them. Stored `NA`
+  values are ignored. It is linear in the number of stored values, with a
+  fast path for presence-only matrices. The sparse WTW inputs use it for
+  step 04's statistics (ADR 0031).
+- `wtw_layer_metadata()` builds the rows of a Where To Work project's
+  `wtw-metadata.csv` from per-layer statistics (distinct values and
+  maximum), the NAT_DATA catalogue and the species spreadsheet (#161).
+  These are wtw-data-prep2's step 04 rules (`create_wtw_metadata()`),
+  moved here so its standard and sparse formats write the same file;
+  written with `write.csv(row.names = FALSE)` the result is byte-identical
+  to step 04's. A `product_id` column can pick each layer's catalogue row;
+  without it, species layers are matched by folder (birds by season) and
+  others by `wtw_file_name`. A layer with no catalogue or species row is
+  an error naming it. Step 04's colour and label table is the default of
+  its `legends` argument, `wtw_metadata_legends()`, and the habitat goal of
+  0.2 the default of `goals`.
+- `read_natdata_species_metadata()` reads NAT_DATA's
+  `WTW_NAT_SPECIES_METADATA.xlsx`, one data frame per sheet, as step 04
+  read it (#161). It needs readxl, now in `Suggests`.
+- `extract_wtw_natdata_sparse()` is the sparse format's step 03 (#162):
+  for an AOI's planning units, or nationally with `aoi_raster = NULL`, it
+  writes one rij matrix per group (`species/<stem>.rds` per NAT_DATA
+  `.rds` file, `<type>_<folder>.rds` for GeoTIFF layers) to the project's
+  `rij` folder, with `planning_units.tif`, `pu_cells.rds`, `layers.csv`
+  (the layers' catalogue fields and `rij_layer_stats()` statistics,
+  doubles at full precision) and `dropped_layers.csv`. Features are named,
+  dropped and converted to their data type as `extract_wtw_natdata()`
+  writes them, so each value equals the standard format's GeoTIFF; a value
+  the data type cannot hold is an error. National `.rds` files are used
+  without copies, and for an AOI GeoTIFFs are read on the AOI's extent
+  (ADR 0031, ADR 0032).
+- `write_wtw_sparse_project()` is the sparse format's step 05 (#163): from
+  the `rij` folder and the project's WTW metadata (`wtw-metadata.csv`, as
+  a user may have edited it, or a data frame), it checks them as step 05
+  does (checks 1 to 3), applies step 05's rules (drop layers whose values
+  sum to 0, with a warning; theme rename; weight clamp; include and
+  exclude classification at 0.5) and writes the final matrices,
+  `groups.csv`, `layers.csv` (the metadata fields, goals included, and
+  statistics of the final values), `dropped_layers.csv`, the planning
+  units, `boundary.rds` (in metres, as wheretowork builds it for the
+  standard project) and `format_version.txt` to the project's `wtw`
+  folder. The layers, names, values and goals equal those of the standard
+  project's `attribute.csv.gz` (ADR 0031, ADR 0033).
+- `write_wtw_sparse_project()` rounds each layer's goal to
+  `goal_decimals` decimal places, 7 by default, so its goals equal those
+  the standard project's `-configs.yaml` holds (written by
+  `yaml::write_yaml()`) and the WTW app solves with; `NULL` or `Inf` keeps
+  the metadata's full precision (#171, ADR 0034). yaml is now in
+  `Suggests`, for a test.
+
+## Other changes
+
+- `extract_wtw_natdata_sparse()` and `write_wtw_sparse_project()` use
+  less memory nationally, with the same outputs (#172). On
+  NAT_DATA_20261202 (no AOI), R's peak fell from 31.5 GB to 17.7 GB in
+  step 03 and from 29.9 GB to 14.4 GB in step 05. Rows with values are
+  now counted in chunks of the stored values, and step 05 applies its
+  weight and include or exclude rules without a vector of each stored
+  value's type: both made vectors as long as the stored values (3.5 to 7
+  GB each for `ncc_sdm`'s 875 million values).
+
+## Example data
+
+- `inst/extdata/natdata` has a species spreadsheet,
+  `WTW_NAT_SPECIES_METADATA.xlsx`, for its `features.rds`, and its
+  catalogue's two habitat rows now have a `wtw_file_name`, as NAT_DATA's
+  do (#161).
+
 # constechr 0.4.1
 
 A patch release that fixes folder creation on Windows (#154). Tools

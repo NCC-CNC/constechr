@@ -257,6 +257,7 @@ and \code{\link[=natdata_template]{natdata_template()}} for NAT_DATA's layers an
 Other rij:
 \code{\link[=clip_rij_matrix]{clip_rij_matrix()}},
 \code{\link[=read_rij_matrix]{read_rij_matrix()}},
+\code{\link[=rij_layer_stats]{rij_layer_stats()}},
 \code{\link[=rij_matrix_to_raster]{rij_matrix_to_raster()}}
 }
 \concept{rij}

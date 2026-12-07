@@ -185,6 +185,86 @@ read_natdata_metadata <- function(natdata_dir,
   x
 }
 
+#' Read the NAT_DATA species spreadsheet
+#'
+#' Reads the species spreadsheet of a NAT_DATA folder (ConsTech's shared
+#' national data), `WTW_NAT_SPECIES_METADATA.xlsx`, which has one sheet per
+#' species source (such as `ECCC_CH` or `IUCN_BIRD`) and one row per species
+#' layer, with its file name, common name and goal. Pass the list it returns
+#' as the `species` of [wtw_layer_metadata()]. It needs the readxl package.
+#'
+#' @param natdata_dir The NAT_DATA folder: a single path to an existing
+#'   folder, such as a dated release (`NAT_DATA_20261009`). Where NAT_DATA
+#'   lives is each tool's own setting; this function only reads from it.
+#' @param file The spreadsheet's file within `natdata_dir`, as a path
+#'   relative to it. The default, `"WTW_NAT_SPECIES_METADATA.xlsx"`, is
+#'   NAT_DATA's spreadsheet, read by wtw-data-prep2's step 04.
+#'
+#' @section Method:
+#' Every sheet is read, in the workbook's order, with
+#' `readxl::read_excel(path, sheet = name)` and its defaults, as
+#' wtw-data-prep2's step 04 reads them: the first row as column names, kept
+#' as they are, and each column's type guessed from its cells (numbers as
+#' double, text as character, a column of empty cells as logical `NA`).
+#' Nothing is changed after reading.
+#'
+#' @return A named list of tibbles (data frames), one per sheet, named after
+#'   the sheets, in the workbook's order. Nothing is written.
+#'
+#' @family natdata
+#' @seealso [wtw_layer_metadata()], which uses it; [read_natdata_metadata()]
+#'   for the layer catalogue.
+#' @export
+#'
+#' @examples
+#' # A small NAT_DATA-like folder, with a spreadsheet of one sheet for its
+#' # one species source (themes/species/features.rds)
+#' natdata_dir <- system.file("extdata", "natdata", package = "constechr")
+#' if (requireNamespace("readxl", quietly = TRUE)) {
+#'   species <- read_natdata_species_metadata(natdata_dir)
+#'   names(species)
+#'   species$SPECIES[c("File", "Common_Name", "Goal")]
+#' }
+read_natdata_species_metadata <- function(
+  natdata_dir, file = "WTW_NAT_SPECIES_METADATA.xlsx"
+) {
+  call <- environment()
+  check_natdata_dir(natdata_dir, call)
+  check_natdata_file(file, call)
+  if (!requireNamespace("readxl", quietly = TRUE)) {
+    cli::cli_abort(
+      c(
+        "The {.pkg readxl} package is needed to read {.arg file}.",
+        "i" = "Install it with {.code install.packages(\"readxl\")}."
+      ),
+      call = call
+    )
+  }
+  path <- file.path(natdata_dir, file)
+  if (!file.exists(path) || dir.exists(path)) {
+    cli::cli_abort(
+      "{.arg file} must be an existing file in {.arg natdata_dir};
+      {.file {path}} is not one.",
+      call = call
+    )
+  }
+  tryCatch(
+    {
+      sheets <- readxl::excel_sheets(path)
+      x <- lapply(sheets, function(s) readxl::read_excel(path, sheet = s))
+      names(x) <- sheets
+      x
+    },
+    error = function(e) {
+      cli::cli_abort(
+        "{.file {path}} could not be read as a spreadsheet.",
+        parent = e,
+        call = call
+      )
+    }
+  )
+}
+
 #' NAT_DATA 1 km planning units for an area of interest
 #'
 #' Makes the 1 km planning units of an area of interest (AOI) on the national

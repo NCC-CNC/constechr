@@ -425,7 +425,7 @@ fixture_catalogue <- function() {
     ` file_name` = c("features.rds", "cover.tif", "cover.tif", "retired.tif"),
     path = c("themes/species", "themes/habitat", "themes/habitat", "includes"),
     prefix = c("T_", "T_", "W_", "I_NAT_"),
-    wtw_file_name = c("", "", "", "I_NAT_retired.tif"),
+    wtw_file_name = c("", "T_cover.tif", "W_cover.tif", "I_NAT_retired.tif"),
     datatype = c("INT1U", "INT2U", "FLT4S", "INT1U"),
     legend_type = c("manual", "continuous", "continuous", "manual"),
     legend_color = c(
@@ -442,6 +442,15 @@ fixture_catalogue <- function() {
     active = c(TRUE, TRUE, TRUE, FALSE),
     check.names = FALSE
   )
+}
+
+# The fixture catalogue with the theme layer cover.tif's prefix H_, not T_,
+# so its feature is not named T_cover like features.rds's cover feature:
+# extract_wtw_natdata_sparse() needs names unique across groups.
+sparse_catalogue <- function() {
+  x <- fixture_catalogue()
+  x$prefix[2] <- "H_"
+  x
 }
 
 # Writes a catalogue data frame to `path` as NAT_DATA writes
@@ -493,6 +502,29 @@ write_fixture_natdata <- function(dir, catalogue = fixture_catalogue()) {
 # folder, whose path is returned. Needs terra and Matrix.
 fixture_natdata_dir <- function(catalogue = fixture_catalogue()) {
   write_fixture_natdata(tempfile("natdata"), catalogue)
+}
+
+# The species spreadsheet for the fixtures (WTW_NAT_SPECIES_METADATA.xlsx):
+# one sheet, SPECIES (the species folder themes/species upper-cased), with a
+# row per feature of features.rds (sp_a, sp_b, cover) under the catalogue's
+# prefix T_, and the columns of NAT_DATA's sheets. Threat is empty, as in
+# NAT_DATA's NCC_SDM sheet, so it reads as logical NA. As a named list of
+# data frames, as read_natdata_species_metadata() returns it (without the
+# tibble class).
+fixture_species <- function() {
+  list(SPECIES = data.frame(
+    Source = "FIX_SP",
+    File = c("T_sp_a.tif", "T_sp_b.tif", "T_cover.tif"),
+    Theme = "Fixture species",
+    Sci_Name = c("Species alpha", "Species beta", "Species cover"),
+    Common_Name = c("Alpha", "Beta's", "Cover, plant"),
+    Threat = NA,
+    Total_Km2 = c(5, 3, 4),
+    Protected_Km2 = c(1, 0, 2),
+    Pct_Protected = c(20, 0, 50),
+    Goal = c(0.25, 1, 1 / 3),
+    stringsAsFactors = FALSE
+  ))
 }
 
 # The fixture catalogue's column names once read: as written, with

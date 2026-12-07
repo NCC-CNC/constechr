@@ -83,6 +83,7 @@ polygons.
 
 Other raster:
 \code{\link[=align_raster]{align_raster()}},
+\code{\link[=convert_to_datatype]{convert_to_datatype()}},
 \code{\link[=polygonize_raster]{polygonize_raster()}},
 \code{\link[=write_raster_file]{write_raster_file()}},
 \code{\link[=write_rasters]{write_rasters()}}

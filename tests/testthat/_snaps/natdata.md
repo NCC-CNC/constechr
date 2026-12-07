@@ -266,3 +266,19 @@
       Error in `rasterize_aoi()`:
       ! `aoi` does not overlap the `template`.
 
+# read_natdata_species_metadata() checks its arguments
+
+    Code
+      read_natdata_species_metadata(1)
+    Condition
+      Error in `read_natdata_species_metadata()`:
+      ! `natdata_dir` must be a single folder path, not a number.
+
+---
+
+    Code
+      read_natdata_species_metadata(natdata, file = NA_character_)
+    Condition
+      Error in `read_natdata_species_metadata()`:
+      ! `file` must be a single file path relative to `natdata_dir`, not a character `NA`.
+

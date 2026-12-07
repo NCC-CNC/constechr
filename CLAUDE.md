@@ -23,7 +23,7 @@ full brief.
 
 ## Project status
 
-v0.4.1 is released: every function planned for v0.2.0 is built, documented
+v0.5.0 is released: every function planned for v0.2.0 is built, documented
 and tested on `main` (reading vector layers, reading, rasterizing and aligning
 AOIs, polygonizing rasters, rij matrix helpers, extracting and writing
 layers, and the NAT_DATA and WTW use-case functions), with design choices
@@ -31,7 +31,10 @@ in ADRs. v0.3.0 (issue #142) made `create_wtw_planning_units()` accept a
 multi-feature AOI and write `aoi.shp` as the dissolved boundary without
 attributes. v0.4.0 (issue #149) added `geodesic_boundary_matrix()` from
 wtw-data-prep2. v0.4.1 (issue #154) fixed folder creation on Windows
-paths with doubled backslashes. Area methods and summary functions (issues 30, 31 and 35) were
+paths with doubled backslashes. v0.5.0 (issues #158 to #163) added the
+sparse format of the WTW data prep, for an AOI or national, with the
+rules it shares with the standard format, step 04's metadata rules
+included (`docs/design/02_sparse-wtw-inputs.md`, ADR 0031). Area methods and summary functions (issues 30, 31 and 35) were
 dropped as speculative; any that a tool needs later gets its own issue.
 `docs/design/01_wtw-data-prep2_inventory.md` maps the functions to
 wtw-data-prep2.
@@ -142,11 +145,15 @@ job. `CONTRIBUTING.md` Setup should match.
   says otherwise.
 - When work on a branch is done (pushed and its PR opened), switch the
   working copy back to the branch it was on before, usually `dev`, and pull
-  it. Do not leave the owner on a feature branch.
+  it. Do not leave the owner on a feature branch. Once its PR has merged,
+  delete the local branch (`git branch -D`, since squash merges leave it
+  looking unmerged); GitHub deletes the remote branch on merge.
 - Never open a pull request into `main`, retarget one to `main`, or push to
   `main`, unless the owner asks. `main` changes only by a promotion PR from
   `dev`, usually for a release (ADR 0024). Promotion PRs are not
-  auto-merged: the owner merges them by hand with a merge commit.
+  auto-merged: the owner merges them by hand with a merge commit. A
+  promotion PR body has a "Closes #N" line for each issue it promotes,
+  even when the issue already closed on its merge into `dev`.
 - Conventional Commits (for example `feat: ...`, `fix: ...`, `chore: ...`,
   `docs: ...`).
 - No em dashes in code, comments, docs, commit messages, or user-facing text.

@@ -159,6 +159,7 @@ it calls.
 
 Other natdata:
 \code{\link[=natdata_template]{natdata_template()}},
-\code{\link[=read_natdata_metadata]{read_natdata_metadata()}}
+\code{\link[=read_natdata_metadata]{read_natdata_metadata()}},
+\code{\link[=read_natdata_species_metadata]{read_natdata_species_metadata()}}
 }
 \concept{natdata}
