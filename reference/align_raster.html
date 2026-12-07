@@ -15,7 +15,7 @@ smaller, shifted, finer or coarser grid, or in another CRS."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ smaller, shifted, finer or coarser grid, or in another CRS."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Align a raster to a template</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.0/R/align.R" class="external-link"><code>R/align.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.1/R/align.R" class="external-link"><code>R/align.R</code></a></small>
       <div class="d-none name"><code>align_raster.Rd</code></div>
     </div>
 
@@ -140,11 +140,12 @@ a temporary file for large rasters) and the result is then written with
 smallest integer type that holds the aligned values if they are whole
 numbers, else <code>"FLT4S"</code> (<code>"FLT8S"</code> beyond its range), <code>"INT1U"</code> if all
 are <code>NA</code> (ADR 0027). For an integer type the values are first
-rounded to the nearest whole number, halves away from zero
-(<code><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">terra::round()</a></code>), because GDAL truncates decimals when it writes them
-as integers; with <code>"near"</code> on an integer input nothing changes. <code>NA</code> is
-written as terra's NoData value for the type (for example 255 for
-<code>"INT1U"</code>). A result kept in memory is not rounded.</p></li>
+rounded to the nearest whole number, halves away from zero, exactly
+(as <code><a href="write_raster_file.html">write_raster_file()</a></code> rounds), because GDAL truncates decimals
+when it writes them as integers; with <code>"near"</code> on an integer input
+nothing changes. <code>NA</code> is written as terra's NoData value for the type
+(for example 255 for <code>"INT1U"</code>). A result kept in memory is not
+rounded.</p></li>
 </ul><p>Method choices are recorded in ADR 0007, ADR 0010 and ADR 0027. Compared
 with wtw-data-prep2's <code>align_pu()</code> (<code>gdalwarp</code>), the cells and values are
 the same, except that cells outside an input with no NoData value are <code>NA</code>

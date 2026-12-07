@@ -91,12 +91,13 @@ write_raster_file(
 
 - **Rounding**: with `round_int = TRUE` and an integer data type, values
   are first rounded to the nearest whole number, halves away from zero
-  ([`terra::round()`](https://rspatial.github.io/terra/reference/math-generics.html):
-  0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1), because terra cuts
-  decimals off when it writes them as integers (0.75 would be written as
-  0). With `round_int = FALSE`, terra's truncation towards zero is kept.
-  Float data types are never rounded. A `"FLT4S"` file keeps about 7
-  significant digits.
+  (0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1, 0.49999999999999994
+  becomes 0), exactly on every platform, as
+  [`convert_to_datatype()`](https://ncc-cnc.github.io/constechr/reference/convert_to_datatype.md)
+  rounds, because terra cuts decimals off when it writes them as
+  integers (0.75 would be written as 0). With `round_int = FALSE`,
+  terra's truncation towards zero is kept. Float data types are never
+  rounded. A `"FLT4S"` file keeps about 7 significant digits.
 
 - **No data**: `NA` is written as terra's NoData value for the data type
   (for example 255 for `"INT1U"`). Values outside the data type's range
@@ -143,7 +144,7 @@ aoi <- system.file("extdata", "aoi.gpkg", package = "constechr")
 # 1 and NA, as INT1U, with a message
 pu <- rasterize_aoi(aoi, template, value = 1)
 f <- write_raster_file(pu, file.path(tempdir(), "pu.tif"))
-#> Writing /tmp/RtmpBy2uQp/pu.tif as "INT1U", inferred from its values (whole
+#> Writing /tmp/RtmpRmD1fb/pu.tif as "INT1U", inferred from its values (whole
 #> numbers from 1 to 1), because the raster is held in memory, with no stored data
 #> type.
 #> ℹ Give `datatype` to choose another type.

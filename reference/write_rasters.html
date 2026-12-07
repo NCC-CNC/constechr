@@ -15,7 +15,7 @@ rasters to new files in another data type."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.1</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -37,7 +37,7 @@ rasters to new files in another data type."></head><body>
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Write rasters to files</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.0/R/write.R" class="external-link"><code>R/write.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.1/R/write.R" class="external-link"><code>R/write.R</code></a></small>
       <div class="d-none name"><code>write_rasters.Rd</code></div>
     </div>
 
@@ -166,10 +166,12 @@ value, else <code>"FLT4S"</code> (or <code>"FLT8S"</code> beyond its range), <co
 are <code>NA</code>, with a message naming the type and why.</p></li>
 <li><p><strong>Rounding</strong>: with <code>round_int = TRUE</code> and an integer data type, values
 are first rounded to the nearest whole number, halves away from zero
-(<code><a href="https://rspatial.github.io/terra/reference/math-generics.html" class="external-link">terra::round()</a></code>: 0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1),
-because terra cuts decimals off when it writes them as integers (0.75
-would be written as 0). With <code>round_int = FALSE</code>, terra's truncation
-towards zero is kept. Float data types are never rounded; round <code>x</code>
+(0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1, 0.49999999999999994
+becomes 0), exactly on every platform, as <code><a href="convert_to_datatype.html">convert_to_datatype()</a></code>
+rounds, because terra cuts decimals off when it writes them as
+integers (0.75 would be written as 0). With <code>round_int = FALSE</code>,
+terra's truncation towards zero is kept. Float data types are never
+rounded; round <code>x</code>
 before calling <code>write_rasters()</code> for rounded floats. A <code>FLT4S</code> file
 keeps about 7 significant digits.</p></li>
 <li><p><strong>No data</strong>: <code>NA</code> is written as terra's NoData value for the data type

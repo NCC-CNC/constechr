@@ -60,13 +60,14 @@ then read back:
   to the nearest whole number, halves away from zero (0.5 to 1, 1.5 to
   2, 2.5 to 3, -0.5 to -1, 0.49999999999999994 to 0), as
   [`write_raster_file()`](https://ncc-cnc.github.io/constechr/reference/write_raster_file.md)
-  rounds with
-  [`terra::round()`](https://rspatial.github.io/terra/reference/math-generics.html).
-  Base R's [`round()`](https://rdrr.io/r/base/Round.html) is not used:
-  it rounds halves to even, so 0.5 would become 0 and 2.5 would
-  become 2. The value is then cut off to a whole number, towards zero,
-  which changes it only with `round_int = FALSE` (0.7 becomes 0, -1.5
-  becomes -1).
+  rounds. Neither base R's
+  [`round()`](https://rdrr.io/r/base/Round.html) nor
+  [`terra::round()`](https://rspatial.github.io/terra/reference/math-generics.html)
+  is used: base R's rounds halves to even, so 0.5 would become 0 and 2.5
+  would become 2, and on Windows terra's rounds 0.49999999999999994 up
+  to 1. The value is then cut off to a whole number, towards zero, which
+  changes it only with `round_int = FALSE` (0.7 becomes 0, -1.5 becomes
+  -1).
 
 - **Values an integer type cannot hold** become `NA`, as terra writes
   them as NoData. A type holds the whole numbers from its smallest to
@@ -106,14 +107,10 @@ then read back:
   kept. Its dimensions and row and column names are kept.
 
 The tests check the result against a real write and read with terra on
-Linux and Windows. terra's own result differs by platform in two cases,
-which this function does not follow: on Windows,
-[`terra::round()`](https://rspatial.github.io/terra/reference/math-generics.html)
-rounds 0.49999999999999994 (the largest double below 0.5) and its
-negative to 1 and -1, where this function gives 0; and terra's
-conversion of exactly 2^64 to `"INT8U"` and 2^63 to `"INT8S"` is
-undefined in C++ (on Windows 2^64 is written as 0), where this function
-gives `NA`.
+Linux and Windows. terra's own result differs by platform in one case,
+which this function does not follow: terra's conversion of exactly 2^64
+to `"INT8U"` and 2^63 to `"INT8S"` is undefined in C++ (on Windows 2^64
+is written as 0), where this function gives `NA`.
 
 The data type rules follow ADR 0014 and ADR 0027; ADR 0031 records why
 the sparse WTW inputs convert values this way.
