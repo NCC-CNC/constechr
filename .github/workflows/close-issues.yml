@@ -5,20 +5,22 @@ name: Close linked issues
 # Work merges into dev, so when a PR into dev merges, this closes the issues
 # its body names with those keywords, with a comment naming the PR (#114).
 #
-# pull_request_target runs this file as it is on dev, with a token that can
-# write issues, also for PRs from forks. It never checks out the PR's code;
-# it reads only the PR body, passed in as an environment variable.
+# It runs on the push to dev that a merge makes, and finds the merged PR
+# from each pushed commit. GitHub now blocks pull_request_target on public
+# repos by default (#176); a push run needs no policy exception, gets a
+# token that can write issues also for PRs from forks, and never checks out
+# code: it reads only PR bodies, through the API.
 on:
-  pull_request_target:
-    types: [closed]
+  push:
     branches: [dev]
 
 permissions:
+  contents: read
   issues: write
+  pull-requests: read
 
 jobs:
   close:
-    if: github.event.pull_request.merged
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -26,26 +28,33 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-          BODY: ${{ github.event.pull_request.body }}
+          COMMITS: ${{ join(github.event.commits.*.id, ' ') }}
         run: |
-          # Keywords as GitHub reads them: close(s|d), fix(es|ed),
-          # resolve(s|d), an optional colon, then #N or owner/repo#N for
-          # this repo.
-          issues=$(printf '%s\n' "$BODY" |
-            grep -oiE "\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+(${GH_REPO})?#[0-9]+" |
-            grep -oE '[0-9]+$' | sort -un || true)
-          if [ -z "$issues" ]; then
-            echo "no linked issues"
-            exit 0
-          fi
-          for n in $issues; do
-            state=$(gh issue view "$n" --json state --jq .state 2>/dev/null || echo "MISSING")
-            case "$state" in
-              OPEN)
-                gh issue close "$n" --comment "Closed by #$PR, merged into dev."
-                echo "closed #$n"
-                ;;
-              *) echo "#$n not open ($state), left alone" ;;
-            esac
+          for sha in $COMMITS; do
+            # The PR into dev that this commit merged, if any.
+            prs=$(gh api "repos/$GH_REPO/commits/$sha/pulls" \
+              --jq ".[] | select(.base.ref == \"dev\" and .merged_at != null and .merge_commit_sha == \"$sha\") | .number")
+            for pr in $prs; do
+              body=$(gh pr view "$pr" --json body --jq .body)
+              # Keywords as GitHub reads them: close(s|d), fix(es|ed),
+              # resolve(s|d), an optional colon, then #N or owner/repo#N
+              # for this repo.
+              issues=$(printf '%s\n' "$body" |
+                grep -oiE "\b(close[sd]?|fix(e[sd])?|resolve[sd]?):?[[:space:]]+(${GH_REPO})?#[0-9]+" |
+                grep -oE '[0-9]+$' | sort -un || true)
+              if [ -z "$issues" ]; then
+                echo "PR #$pr: no linked issues"
+                continue
+              fi
+              for n in $issues; do
+                state=$(gh issue view "$n" --json state --jq .state 2>/dev/null || echo "MISSING")
+                case "$state" in
+                  OPEN)
+                    gh issue close "$n" --comment "Closed by #$pr, merged into dev."
+                    echo "closed #$n"
+                    ;;
+                  *) echo "#$n not open ($state), left alone" ;;
+                esac
+              done
+            done
           done
