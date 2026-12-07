@@ -74,10 +74,12 @@
 #'   are `NA`, with a message naming the type and why.
 #' - **Rounding**: with `round_int = TRUE` and an integer data type, values
 #'   are first rounded to the nearest whole number, halves away from zero
-#'   (`terra::round()`: 0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1),
-#'   because terra cuts decimals off when it writes them as integers (0.75
-#'   would be written as 0). With `round_int = FALSE`, terra's truncation
-#'   towards zero is kept. Float data types are never rounded; round `x`
+#'   (0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1, 0.49999999999999994
+#'   becomes 0), exactly on every platform, as [convert_to_datatype()]
+#'   rounds, because terra cuts decimals off when it writes them as
+#'   integers (0.75 would be written as 0). With `round_int = FALSE`,
+#'   terra's truncation towards zero is kept. Float data types are never
+#'   rounded; round `x`
 #'   before calling `write_rasters()` for rounded floats. A `FLT4S` file
 #'   keeps about 7 significant digits.
 #' - **No data**: `NA` is written as terra's NoData value for the data type
@@ -337,10 +339,12 @@ file_stem <- function(path) {
 #'   as given, before rounding.
 #' - **Rounding**: with `round_int = TRUE` and an integer data type, values
 #'   are first rounded to the nearest whole number, halves away from zero
-#'   (`terra::round()`: 0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1),
-#'   because terra cuts decimals off when it writes them as integers (0.75
-#'   would be written as 0). With `round_int = FALSE`, terra's truncation
-#'   towards zero is kept. Float data types are never rounded. A `"FLT4S"`
+#'   (0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1, 0.49999999999999994
+#'   becomes 0), exactly on every platform, as [convert_to_datatype()]
+#'   rounds, because terra cuts decimals off when it writes them as
+#'   integers (0.75 would be written as 0). With `round_int = FALSE`,
+#'   terra's truncation towards zero is kept. Float data types are never
+#'   rounded. A `"FLT4S"`
 #'   file keeps about 7 significant digits.
 #' - **No data**: `NA` is written as terra's NoData value for the data type
 #'   (for example 255 for `"INT1U"`). Values outside the data type's range
@@ -446,11 +450,12 @@ write_raster_file <- function(x, filename, datatype = NULL, round_int = TRUE,
 #' - **Integer types**: with `round_int = TRUE`, the value is first rounded
 #'   to the nearest whole number, halves away from zero (0.5 to 1, 1.5 to
 #'   2, 2.5 to 3, -0.5 to -1, 0.49999999999999994 to 0), as
-#'   [write_raster_file()] rounds with `terra::round()`. Base R's [round()]
-#'   is not used: it rounds halves to even, so 0.5 would become 0 and 2.5
-#'   would become 2. The value is then cut off to a whole number, towards
-#'   zero, which changes it only with `round_int = FALSE` (0.7 becomes 0,
-#'   -1.5 becomes -1).
+#'   [write_raster_file()] rounds. Neither base R's [round()] nor
+#'   `terra::round()` is used: base R's rounds halves to even, so 0.5 would
+#'   become 0 and 2.5 would become 2, and on Windows terra's rounds
+#'   0.49999999999999994 up to 1. The value is then cut off to a whole
+#'   number, towards zero, which changes it only with `round_int = FALSE`
+#'   (0.7 becomes 0, -1.5 becomes -1).
 #' - **Values an integer type cannot hold** become `NA`, as terra writes
 #'   them as NoData. A type holds the whole numbers from its smallest to its
 #'   largest value, less its NoData value (the largest value of an unsigned
@@ -483,12 +488,10 @@ write_raster_file <- function(x, filename, datatype = NULL, round_int = TRUE,
 #'   names are kept.
 #'
 #' The tests check the result against a real write and read with terra on
-#' Linux and Windows. terra's own result differs by platform in two cases,
-#' which this function does not follow: on Windows, `terra::round()` rounds
-#' 0.49999999999999994 (the largest double below 0.5) and its negative to
-#' 1 and -1, where this function gives 0; and terra's conversion of exactly
-#' 2^64 to `"INT8U"` and 2^63 to `"INT8S"` is undefined in C++ (on Windows
-#' 2^64 is written as 0), where this function gives `NA`.
+#' Linux and Windows. terra's own result differs by platform in one case,
+#' which this function does not follow: terra's conversion of exactly 2^64
+#' to `"INT8U"` and 2^63 to `"INT8S"` is undefined in C++ (on Windows 2^64
+#' is written as 0), where this function gives `NA`.
 #'
 #' The data type rules follow ADR 0014 and ADR 0027; ADR 0031 records why
 #' the sparse WTW inputs convert values this way.
@@ -602,14 +605,23 @@ convert_values <- function(x, datatype, round_int) {
 #' Round to whole numbers, halves away from zero
 #'
 #' Exact for every double, since `trunc(x)` and `x - trunc(x)` are exact;
-#' `floor(abs(x) + 0.5)` would round 0.49999999999999994 up to 1.
+#' `floor(abs(x) + 0.5)` would round 0.49999999999999994 up to 1, and so
+#' does `terra::round()` on Windows (issue #165). For a `SpatRaster` the same
+#' arithmetic runs as terra raster operations, in terra's C++.
 #'
-#' @param x A double vector.
-#' @return `x` rounded; `NA` stays `NA`.
+#' @param x A double vector or a `SpatRaster`.
+#' @return `x` rounded; `NA` stays `NA`. In a `SpatRaster`, `Inf` and `-Inf`
+#'   stay as they are.
 #' @noRd
 round_half_away <- function(x) {
   whole <- trunc(x)
-  whole + sign(x) * (abs(x - whole) >= 0.5)
+  out <- whole + sign(x) * (abs(x - whole) >= 0.5)
+  if (inherits(x, "SpatRaster")) {
+    # Inf - trunc(Inf) is NaN; keep infinities, as terra::round() does
+    out <- terra::ifel(is.infinite(x), x, out)
+    names(out) <- names(x)
+  }
+  out
 }
 
 #' Values as single-precision floats, as GDAL writes them
@@ -666,7 +678,7 @@ write_raster <- function(x, filename, datatype = NULL, round_int = TRUE,
     datatype <- resolve_datatype(x, filename, stored)
   }
   if (round_int && startsWith(datatype, "INT")) {
-    x <- round(x)
+    x <- round_half_away(x)
   }
   invisible(
     terra::writeRaster(x, filename, datatype = datatype, overwrite = overwrite)

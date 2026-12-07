@@ -54,11 +54,12 @@
 #'   smallest integer type that holds the aligned values if they are whole
 #'   numbers, else `"FLT4S"` (`"FLT8S"` beyond its range), `"INT1U"` if all
 #'   are `NA` (ADR 0027). For an integer type the values are first
-#'   rounded to the nearest whole number, halves away from zero
-#'   (`terra::round()`), because GDAL truncates decimals when it writes them
-#'   as integers; with `"near"` on an integer input nothing changes. `NA` is
-#'   written as terra's NoData value for the type (for example 255 for
-#'   `"INT1U"`). A result kept in memory is not rounded.
+#'   rounded to the nearest whole number, halves away from zero, exactly
+#'   (as [write_raster_file()] rounds), because GDAL truncates decimals
+#'   when it writes them as integers; with `"near"` on an integer input
+#'   nothing changes. `NA` is written as terra's NoData value for the type
+#'   (for example 255 for `"INT1U"`). A result kept in memory is not
+#'   rounded.
 #'
 #' Method choices are recorded in ADR 0007, ADR 0010 and ADR 0027. Compared
 #' with wtw-data-prep2's `align_pu()` (`gdalwarp`), the cells and values are

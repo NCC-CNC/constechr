@@ -107,10 +107,12 @@ value, else \code{"FLT4S"} (or \code{"FLT8S"} beyond its range), \code{"INT1U"} 
 are \code{NA}, with a message naming the type and why.
 \item \strong{Rounding}: with \code{round_int = TRUE} and an integer data type, values
 are first rounded to the nearest whole number, halves away from zero
-(\code{terra::round()}: 0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1),
-because terra cuts decimals off when it writes them as integers (0.75
-would be written as 0). With \code{round_int = FALSE}, terra's truncation
-towards zero is kept. Float data types are never rounded; round \code{x}
+(0.5 becomes 1, -1.5 becomes -2, 0.75 becomes 1, 0.49999999999999994
+becomes 0), exactly on every platform, as \code{\link[=convert_to_datatype]{convert_to_datatype()}}
+rounds, because terra cuts decimals off when it writes them as
+integers (0.75 would be written as 0). With \code{round_int = FALSE},
+terra's truncation towards zero is kept. Float data types are never
+rounded; round \code{x}
 before calling \code{write_rasters()} for rounded floats. A \code{FLT4S} file
 keeps about 7 significant digits.
 \item \strong{No data}: \code{NA} is written as terra's NoData value for the data type

@@ -61,8 +61,10 @@ else first, and no PRs into `main` unless the owner asks for one (#93).
   `main`) starts CI on both `dev` and `main` each week. It takes effect once
   it reaches `main` at the next promotion; until then `main`'s own
   `ci.yml` schedule checks `main` only.
-- `close-issues.yml` runs from `dev`'s copy (`pull_request_target`), so it
-  works as soon as it merges into `dev`.
+- `close-issues.yml` runs on the push to `dev` that a merge makes, so it
+  works as soon as it merges into `dev`. It first used
+  `pull_request_target`, which GitHub began blocking on public repos by
+  default in December 2026 (issue #176).
 - Changes to CLAUDE.md and other repo rules reach `main` only at the next
   promotion; sessions should work from `dev`, so a session that starts on
   `main` switches to `dev` first.
