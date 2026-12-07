@@ -1,8 +1,12 @@
 <!-- markdownlint-disable-file MD025 -->
 
-# constechr (development version)
+# constechr 0.5.1
 
-## Changes
+A patch release that makes raster writes round exactly on every platform
+(#165). Tools install it with `pak::pak("NCC-CNC/constechr@v0.5.1")`. No
+arguments change; results change only on Windows, for two values.
+
+## Bug fixes
 
 - `write_raster_file()`, `write_rasters()`, `align_raster()` and
   `extract_layers()` now round values for an integer data type with the
