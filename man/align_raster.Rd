@@ -82,11 +82,12 @@ a temporary file for large rasters) and the result is then written with
 smallest integer type that holds the aligned values if they are whole
 numbers, else \code{"FLT4S"} (\code{"FLT8S"} beyond its range), \code{"INT1U"} if all
 are \code{NA} (ADR 0027). For an integer type the values are first
-rounded to the nearest whole number, halves away from zero
-(\code{terra::round()}), because GDAL truncates decimals when it writes them
-as integers; with \code{"near"} on an integer input nothing changes. \code{NA} is
-written as terra's NoData value for the type (for example 255 for
-\code{"INT1U"}). A result kept in memory is not rounded.
+rounded to the nearest whole number, halves away from zero, exactly
+(as \code{\link[=write_raster_file]{write_raster_file()}} rounds), because GDAL truncates decimals
+when it writes them as integers; with \code{"near"} on an integer input
+nothing changes. \code{NA} is written as terra's NoData value for the type
+(for example 255 for \code{"INT1U"}). A result kept in memory is not
+rounded.
 }
 
 Method choices are recorded in ADR 0007, ADR 0010 and ADR 0027. Compared

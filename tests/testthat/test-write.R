@@ -727,11 +727,6 @@ for (datatype in terra_datatypes()) {
   test_that(paste("values match a real write and read as", datatype), {
     for (round_int in c(TRUE, FALSE)) {
       v <- awkward_values
-      # On Windows, terra::round() rounds the largest double below 0.5 up
-      # (see the Method of convert_to_datatype()); checked below
-      if (.Platform$OS.type == "windows" && round_int) {
-        v <- v[is.na(v) | abs(v) != 0.49999999999999994]
-      }
       path <- tempfile(fileext = ".tif")
       written <- tryCatch(
         suppressWarnings(write_raster_file(
@@ -752,15 +747,30 @@ for (datatype in terra_datatypes()) {
   })
 }
 
-test_that("on Windows terra rounds 0.49999999999999994 up, unlike here", {
-  skip_on_os(c("mac", "linux", "solaris"))
-  x <- c(0.49999999999999994, -0.49999999999999994)
+test_that("0.49999999999999994 is written as 0 on every platform", {
+  # terra::round() rounds it up to 1 on Windows (#165)
+  x <- c(0.49999999999999994, -0.49999999999999994, 0.5, -0.5)
   path <- write_raster_file(
     row_raster(x), tempfile(fileext = ".tif"),
     datatype = "INT2S"
   )
-  expect_identical(file_values(path), c(1L, -1L))
-  expect_identical(convert_to_datatype(x, "INT2S"), c(0L, 0L))
+  expect_identical(file_values(path), c(0L, 0L, 1L, -1L))
+  expect_identical(convert_to_datatype(x, "INT2S"), c(0L, 0L, 1L, -1L))
+})
+
+test_that("rasters round as vectors do, keeping infinities and names", {
+  v <- c(
+    0.49999999999999994, -0.49999999999999994, 0.5, -0.5, 1.5, -2.5,
+    0.7, -0.4, 2^52 + 1, 2^63 + 2^11, NA
+  )
+  r <- c(row_raster(v), row_raster(rev(v)))
+  names(r) <- c("a", "b")
+  out <- round_half_away(r)
+  expect_identical(names(out), c("a", "b"))
+  expect_identical(terra::values(out)[, 1], round_half_away(v))
+  expect_identical(terra::values(out)[, 2], round_half_away(rev(v)))
+  inf <- round_half_away(row_raster(c(Inf, -Inf, 1.5)))
+  expect_identical(terra::values(inf)[, 1], c(Inf, -Inf, 2))
 })
 
 test_that("a dgCMatrix keeps its shape and names and stores no zeros", {
