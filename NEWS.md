@@ -1,5 +1,21 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr 0.5.1
+
+A patch release that makes raster writes round exactly on every platform
+(#165). Tools install it with `pak::pak("NCC-CNC/constechr@v0.5.1")`. No
+arguments change; results change only on Windows, for two values.
+
+## Bug fixes
+
+- `write_raster_file()`, `write_rasters()`, `align_raster()` and
+  `extract_layers()` now round values for an integer data type with the
+  same exact rule as `convert_to_datatype()`, run in terra, instead of
+  `terra::round()`. On Windows, `terra::round()` rounded
+  0.49999999999999994 (the largest double below 0.5) and its negative to
+  1 and -1; they are now written as 0 on every platform. No other value
+  changes (#165).
+
 # constechr 0.5.0
 
 Adds the sparse format of the Where To Work (WTW) data prep, for an AOI or

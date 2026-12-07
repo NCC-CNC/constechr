@@ -34,7 +34,7 @@ produced it.
 
 ## Status
 
-As of 2026-12-04, v0.5.0 is released: every function below is built,
+As of 2026-12-07, v0.5.1 is released: every function below is built,
 documented and tested (#13 to #27 for v0.1.0; the v0.2.0 milestone, #105,
 added `read_layer()` and `write_raster_file()` and refined the rest), with
 its design choices in ADRs 0007 to 0033. v0.3.0 (#142) made
@@ -46,7 +46,8 @@ v0.5.0 (#158 to #163) added a sparse output format for scripted WTW
 workflows, for an AOI or national, with step 04's metadata rules moved
 into constechr
 ([`02_sparse-wtw-inputs.md`](02_sparse-wtw-inputs.md), ADR 0031).
-Work lands on `dev` and reaches
+v0.5.1 (#165) made raster writes round exactly on Windows, as
+`convert_to_datatype()` does. Work lands on `dev` and reaches
 `main`, the default branch, only by a promotion PR (ADR 0024). Next,
 wtw-data-prep2 switches to constechr (#29).
 
