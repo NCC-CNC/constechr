@@ -54,15 +54,14 @@ file to write exists.}
 The layer table, invisibly: a data frame with one row per layer
 of the matrices written, by group and row, and the columns \code{group},
 \code{file} (the matrix file, relative to \code{output_dir}), \code{row} (the layer's
-row in it), \code{name} (its row name); the metadata's fields, lower-cased:
-\code{type}, \code{theme}, \code{title} (\code{Name}), \code{legend}, \code{values}, \code{color},
-\code{labels}, \code{unit}, \code{provenance}, \code{visible}, \code{hidden}, \code{downloadable}
-(text, \code{NA} where missing), \code{goal} (a number rounded to
-\code{goal_decimals} decimal places, \code{NA} where missing) and
-\code{metadata_file} (\code{File}); then statistics of the final values over the
-planning units, from \code{\link[=rij_layer_stats]{rij_layer_stats()}}: \code{n_pu} (planning units with
-a non-zero value), \code{total}, \code{min_nonzero}, \code{max} and \code{n_values}
-(distinct values, zeros included).
+row in it), \code{name} (its row name); from the metadata, lower-cased:
+\code{type}, \code{theme} (text, \code{NA} where missing), \code{goal} (a number rounded
+to \code{goal_decimals} decimal places, \code{NA} where missing) and
+\code{metadata_file} (\code{File}, the join to the metadata); then statistics
+of the final values over the planning units, from
+\code{\link[=rij_layer_stats]{rij_layer_stats()}}: \code{n_pu} (planning units with a non-zero value),
+\code{total}, \code{min_nonzero}, \code{max} and \code{n_values} (distinct values, zeros
+included).
 }
 \description{
 Writes the final sparse inputs of a Where To Work (WTW) project, for
@@ -144,11 +143,14 @@ keep the metadata's full precision. The metadata is not changed.
 final matrices.
 }
 
-The other fields of each layer come from the metadata, so edits to
-\code{wtw-metadata.csv} (goals, names, legends) carry through, as they do in
-the standard format. Memory: one group matrix at a time, about two to
-three times its size while the rules are applied; the matrices are never
-made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
+Each layer's type, theme and goal come from the metadata, so edits to
+\code{wtw-metadata.csv} carry through, as they do in the standard format. Its
+display fields (\code{Name}, legends, colours and the rest) are not copied
+into \code{layers.csv}: a scripted solve does not use them, and they are one
+join away on \code{metadata_file} (ADR 0036). Memory: one group matrix at a
+time, about two to three times its size while the rules are applied;
+the matrices are never made dense. Decisions are recorded in ADR 0031
+and ADRs 0033 to 0036.
 }
 
 \section{Files written}{
@@ -158,28 +160,23 @@ In \verb{<project_dir>/<output_dir>/}:
 \item the group matrices, \verb{species/<stem>.rds} and \verb{<type>_<folder>.rds}:
 \code{Matrix::dgCMatrix}, layers by planning units, with the layers' names
 as row names, no column names and no stored zeros;
-\item \code{groups.csv}: one row per matrix, with \code{group}, \code{file} (relative to
-\code{output_dir}), \code{type} (its layers' types, separated by \verb{;} if more than
-one), \code{source} (its layers' NAT_DATA folders, the \code{subdir} of
-\code{layers.csv}, separated by \verb{;}), \code{n_layers}, \code{nnz} (stored values) and
-\code{presence_only} (\code{TRUE} if it stores values and all are 1);
-\item \code{layers.csv}: one row per layer, as returned (see Value);
+\item \code{layers.csv}: one row per layer, as returned (see Value); its \code{file}
+column lists the matrices;
 \item \code{dropped_layers.csv}: \code{group}, \code{name} and \code{reason}: the rows of
 \code{rij_dir}'s, then the layers dropped by rule 1, with the reason \code{"no values after conversion to <datatype>"} (a layer with no non-zero
 value) or \code{"values sum to 0"};
 \item \code{planning_units.tif} and \code{pu_cells.rds}, copied from \code{rij_dir};
 \item \code{boundary.rds}: a \code{Matrix::dsCMatrix}, planning units by planning units,
 in metres; off the diagonal the length of the edge two planning units
-share, on it each planning unit's perimeter;
-\item \code{format_version.txt}: \code{1}, the sparse layout's version.
+share, on it each planning unit's perimeter.
 }
 
 The CSV files are written with \code{\link[utils:write.csv]{utils::write.csv()}} (\code{row.names = FALSE}), missing values as empty fields and doubles with the fewest
 significant digits (15 to 17) that read back identical, as
 \code{\link[=extract_wtw_natdata_sparse]{extract_wtw_natdata_sparse()}} writes them. Other files in \code{output_dir},
 such as the standard format's, are left as they are, including group
-matrices of an earlier run that this one does not write; \code{groups.csv}
-lists the matrices.
+matrices of an earlier run that this one does not write; \code{layers.csv}
+lists the current matrices.
 }
 
 \examples{
@@ -215,9 +212,8 @@ if (requireNamespace("prioritizr", quietly = TRUE) &&
 
   # Step 05: the sparse project
   x <- write_wtw_sparse_project(project_dir, metadata_file)
-  x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
+  x[, c("group", "name", "type", "goal", "n_pu", "total")]
   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
-  read.csv(file.path(project_dir, "wtw", "groups.csv"))
 
   # Planning units by planning units, in metres
   bm <- readRDS(file.path(project_dir, "wtw", "boundary.rds"))

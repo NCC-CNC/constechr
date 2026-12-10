@@ -12,7 +12,7 @@ answers hold that method in place.
 
 ## Status
 
-The current release is v0.5.1: reading vector layers, reading,
+The current release is v0.6.0: reading vector layers, reading,
 rasterizing and aligning AOIs, polygonizing rasters, geodesic boundary
 matrices of lat/long rasters, rij matrix helpers,
 extracting and writing layers, and the NAT_DATA and Where To Work (WTW)
@@ -33,7 +33,7 @@ version it was built and tested with:
 
 ```r
 # install.packages("pak")
-pak::pak("NCC-CNC/constechr@v0.5.1")
+pak::pak("NCC-CNC/constechr@v0.6.0")
 ```
 
 In a project that uses renv, run `renv::snapshot()` afterwards to record the

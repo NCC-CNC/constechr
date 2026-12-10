@@ -103,23 +103,22 @@
 #' 8. **Statistics** in `layers.csv` come from [rij_layer_stats()] on the
 #'    final matrices.
 #'
-#' The other fields of each layer come from the metadata, so edits to
-#' `wtw-metadata.csv` (goals, names, legends) carry through, as they do in
-#' the standard format. Memory: one group matrix at a time, about two to
-#' three times its size while the rules are applied; the matrices are never
-#' made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
+#' Each layer's type, theme and goal come from the metadata, so edits to
+#' `wtw-metadata.csv` carry through, as they do in the standard format. Its
+#' display fields (`Name`, legends, colours and the rest) are not copied
+#' into `layers.csv`: a scripted solve does not use them, and they are one
+#' join away on `metadata_file` (ADR 0036). Memory: one group matrix at a
+#' time, about two to three times its size while the rules are applied;
+#' the matrices are never made dense. Decisions are recorded in ADR 0031
+#' and ADRs 0033 to 0036.
 #'
 #' @section Files written:
 #' In `<project_dir>/<output_dir>/`:
 #' - the group matrices, `species/<stem>.rds` and `<type>_<folder>.rds`:
 #'   `Matrix::dgCMatrix`, layers by planning units, with the layers' names
 #'   as row names, no column names and no stored zeros;
-#' - `groups.csv`: one row per matrix, with `group`, `file` (relative to
-#'   `output_dir`), `type` (its layers' types, separated by `;` if more than
-#'   one), `source` (its layers' NAT_DATA folders, the `subdir` of
-#'   `layers.csv`, separated by `;`), `n_layers`, `nnz` (stored values) and
-#'   `presence_only` (`TRUE` if it stores values and all are 1);
-#' - `layers.csv`: one row per layer, as returned (see Value);
+#' - `layers.csv`: one row per layer, as returned (see Value); its `file`
+#'   column lists the matrices;
 #' - `dropped_layers.csv`: `group`, `name` and `reason`: the rows of
 #'   `rij_dir`'s, then the layers dropped by rule 1, with the reason `"no
 #'   values after conversion to <datatype>"` (a layer with no non-zero
@@ -127,29 +126,27 @@
 #' - `planning_units.tif` and `pu_cells.rds`, copied from `rij_dir`;
 #' - `boundary.rds`: a `Matrix::dsCMatrix`, planning units by planning units,
 #'   in metres; off the diagonal the length of the edge two planning units
-#'   share, on it each planning unit's perimeter;
-#' - `format_version.txt`: `1`, the sparse layout's version.
+#'   share, on it each planning unit's perimeter.
 #'
 #' The CSV files are written with [utils::write.csv()] (`row.names =
 #' FALSE`), missing values as empty fields and doubles with the fewest
 #' significant digits (15 to 17) that read back identical, as
 #' [extract_wtw_natdata_sparse()] writes them. Other files in `output_dir`,
 #' such as the standard format's, are left as they are, including group
-#' matrices of an earlier run that this one does not write; `groups.csv`
-#' lists the matrices.
+#' matrices of an earlier run that this one does not write; `layers.csv`
+#' lists the current matrices.
 #'
 #' @return The layer table, invisibly: a data frame with one row per layer
 #'   of the matrices written, by group and row, and the columns `group`,
 #'   `file` (the matrix file, relative to `output_dir`), `row` (the layer's
-#'   row in it), `name` (its row name); the metadata's fields, lower-cased:
-#'   `type`, `theme`, `title` (`Name`), `legend`, `values`, `color`,
-#'   `labels`, `unit`, `provenance`, `visible`, `hidden`, `downloadable`
-#'   (text, `NA` where missing), `goal` (a number rounded to
-#'   `goal_decimals` decimal places, `NA` where missing) and
-#'   `metadata_file` (`File`); then statistics of the final values over the
-#'   planning units, from [rij_layer_stats()]: `n_pu` (planning units with
-#'   a non-zero value), `total`, `min_nonzero`, `max` and `n_values`
-#'   (distinct values, zeros included).
+#'   row in it), `name` (its row name); from the metadata, lower-cased:
+#'   `type`, `theme` (text, `NA` where missing), `goal` (a number rounded
+#'   to `goal_decimals` decimal places, `NA` where missing) and
+#'   `metadata_file` (`File`, the join to the metadata); then statistics
+#'   of the final values over the planning units, from
+#'   [rij_layer_stats()]: `n_pu` (planning units with a non-zero value),
+#'   `total`, `min_nonzero`, `max` and `n_values` (distinct values, zeros
+#'   included).
 #'
 #' @family wtw
 #' @seealso [extract_wtw_natdata_sparse()], which writes `rij_dir`;
@@ -190,9 +187,8 @@
 #'
 #'   # Step 05: the sparse project
 #'   x <- write_wtw_sparse_project(project_dir, metadata_file)
-#'   x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
+#'   x[, c("group", "name", "type", "goal", "n_pu", "total")]
 #'   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
-#'   read.csv(file.path(project_dir, "wtw", "groups.csv"))
 #'
 #'   # Planning units by planning units, in metres
 #'   bm <- readRDS(file.path(project_dir, "wtw", "boundary.rds"))
@@ -220,8 +216,8 @@ write_wtw_sparse_project <- function(project_dir,
 
   out_dir <- file.path(project_dir, output_dir)
   fixed <- c(
-    "planning_units.tif", "pu_cells.rds", "boundary.rds", "groups.csv",
-    "layers.csv", "dropped_layers.csv", "format_version.txt"
+    "planning_units.tif", "pu_cells.rds", "boundary.rds", "layers.csv",
+    "dropped_layers.csv"
   )
   outputs <- file.path(out_dir, c(fixed, unique(plan$file)))
   inputs <- file.path(
@@ -249,14 +245,12 @@ write_wtw_sparse_project <- function(project_dir,
 
   create_dir(out_dir)
   tables <- list()
-  groups <- list()
   dropped <- list()
   for (file in unique(plan$file)) {
     part <- plan[plan$file == file, , drop = FALSE]
     x <- sparse_project_group(part, in_dir, out_dir, length(pu_cells), call)
     if (!is.null(x$table)) {
       tables[[length(tables) + 1]] <- x$table
-      groups[[length(groups) + 1]] <- x$group
     }
     if (!is.null(x$dropped)) {
       dropped[[length(dropped) + 1]] <- x$dropped
@@ -288,9 +282,6 @@ write_wtw_sparse_project <- function(project_dir,
 
   table <- sparse_project_table(tables)
   write_sparse_csv(table, file.path(out_dir, "layers.csv"))
-  write_sparse_csv(
-    sparse_project_groups(groups), file.path(out_dir, "groups.csv")
-  )
   previous <- utils::read.csv(
     file.path(in_dir, "dropped_layers.csv"),
     colClasses = "character", na.strings = "", check.names = FALSE
@@ -304,7 +295,6 @@ write_wtw_sparse_project <- function(project_dir,
     previous <- rbind(previous, dropped[c("group", "name", "reason")])
   }
   write_sparse_csv(previous, file.path(out_dir, "dropped_layers.csv"))
-  writeLines("1", file.path(out_dir, "format_version.txt"))
   invisible(table)
 }
 
@@ -594,9 +584,9 @@ sparse_project_plan <- function(layers, meta, goal_decimals, call) {
 #' @param n_pu The number of planning units.
 #' @param call The environment that errors name.
 #' @return A list: `table`, the group's rows of the layer table before
-#'   `sparse_project_table()` (`NULL` if no layer is left); `group`, its row
-#'   of `groups.csv`; `dropped`, the layers dropped by rule 1 (`group`,
-#'   `name`, `reason`, `metadata_file`) or `NULL`.
+#'   `sparse_project_table()` (`NULL` if no layer is left); `dropped`, the
+#'   layers dropped by rule 1 (`group`, `name`, `reason`, `metadata_file`)
+#'   or `NULL`.
 #' @noRd
 sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   file <- part$file[1]
@@ -646,7 +636,7 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   }
   part <- part[!zero, , drop = FALSE]
   if (nrow(part) == 0) {
-    return(list(table = NULL, group = NULL, dropped = dropped))
+    return(list(table = NULL, dropped = dropped))
   }
   if (!identical(part$row, seq_len(nrow(rij)))) {
     rij <- rij[part$row, , drop = FALSE]
@@ -671,28 +661,15 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   create_dir(dirname(out))
   saveRDS(rij, out)
   stats <- rij_layer_stats(rij, max_values = 0)
-  x <- rij@x
-  group <- data.frame(
-    group = part$group[1], file = file,
-    type = paste(unique(part$Type), collapse = ";"),
-    source = paste(unique(stats::na.omit(part$subdir)), collapse = ";"),
-    n_layers = nrow(rij), nnz = length(x),
-    presence_only = length(x) > 0 && isTRUE(min(x) == 1 && max(x) == 1),
-    stringsAsFactors = FALSE
-  )
   table <- data.frame(
     group = part$group, file = file, row = seq_len(nrow(rij)),
     name = part$out_name, type = part$Type, theme = part$Theme,
-    title = part$Name, legend = part$Legend, values = part$Values,
-    color = part$Color, labels = part$Labels, unit = part$Unit,
-    provenance = part$Provenance, visible = part$Visible,
-    hidden = part$Hidden, downloadable = part$Downloadable,
     goal = part$goal, metadata_file = part$metadata_file,
     n_pu = stats$n_nonzero, total = stats$total,
     min_nonzero = stats$min_nonzero, max = stats$max,
     n_values = stats$n_values, stringsAsFactors = FALSE
   )
-  list(table = table, group = group, dropped = dropped)
+  list(table = table, dropped = dropped)
 }
 
 #' Apply one of step 05's value rules to some rows of a matrix
@@ -734,33 +711,12 @@ sparse_project_table <- function(tables) {
     num <- numeric()
     return(data.frame(
       group = chr, file = chr, row = integer(), name = chr, type = chr,
-      theme = chr, title = chr, legend = chr, values = chr, color = chr,
-      labels = chr, unit = chr, provenance = chr, visible = chr,
-      hidden = chr, downloadable = chr, goal = num, metadata_file = chr,
+      theme = chr, goal = num, metadata_file = chr,
       n_pu = integer(), total = num, min_nonzero = num, max = num,
       n_values = integer(), stringsAsFactors = FALSE
     ))
   }
   out <- do.call(rbind, tables)
-  rownames(out) <- NULL
-  out
-}
-
-#' The group table of a sparse project
-#'
-#' @param groups The groups' rows from `sparse_project_group()`.
-#' @return One data frame (with no rows but the columns when `groups` is
-#'   empty).
-#' @noRd
-sparse_project_groups <- function(groups) {
-  out <- do.call(rbind, c(
-    list(data.frame(
-      group = character(), file = character(), type = character(),
-      source = character(), n_layers = integer(), nnz = integer(),
-      presence_only = logical(), stringsAsFactors = FALSE
-    )),
-    groups
-  ))
   rownames(out) <- NULL
   out
 }
