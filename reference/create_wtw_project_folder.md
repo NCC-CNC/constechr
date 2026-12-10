@@ -127,6 +127,6 @@ paths <- create_wtw_project_folder(
   file.path(tempdir(), "other_layout"), c("aoi", "rasters/themes")
 )
 paths
-#> [1] "/tmp/RtmpRmD1fb/other_layout/aoi"           
-#> [2] "/tmp/RtmpRmD1fb/other_layout/rasters/themes"
+#> [1] "/tmp/RtmprgWYm5/other_layout/aoi"           
+#> [2] "/tmp/RtmprgWYm5/other_layout/rasters/themes"
 ```

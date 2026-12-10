@@ -88,12 +88,11 @@ write_wtw_sparse_project(
 The layer table, invisibly: a data frame with one row per layer of the
 matrices written, by group and row, and the columns `group`, `file` (the
 matrix file, relative to `output_dir`), `row` (the layer's row in it),
-`name` (its row name); the metadata's fields, lower-cased: `type`,
-`theme`, `title` (`Name`), `legend`, `values`, `color`, `labels`,
-`unit`, `provenance`, `visible`, `hidden`, `downloadable` (text, `NA`
-where missing), `goal` (a number rounded to `goal_decimals` decimal
-places, `NA` where missing) and `metadata_file` (`File`); then
-statistics of the final values over the planning units, from
+`name` (its row name); from the metadata, lower-cased: `type`, `theme`
+(text, `NA` where missing), `goal` (a number rounded to `goal_decimals`
+decimal places, `NA` where missing) and `metadata_file` (`File`, the
+join to the metadata); then statistics of the final values over the
+planning units, from
 [`rij_layer_stats()`](https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.md):
 `n_pu` (planning units with a non-zero value), `total`, `min_nonzero`,
 `max` and `n_values` (distinct values, zeros included).
@@ -187,11 +186,14 @@ statistics of the final values over the planning units, from
     [`rij_layer_stats()`](https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.md)
     on the final matrices.
 
-The other fields of each layer come from the metadata, so edits to
-`wtw-metadata.csv` (goals, names, legends) carry through, as they do in
-the standard format. Memory: one group matrix at a time, about two to
-three times its size while the rules are applied; the matrices are never
-made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
+Each layer's type, theme and goal come from the metadata, so edits to
+`wtw-metadata.csv` carry through, as they do in the standard format. Its
+display fields (`Name`, legends, colours and the rest) are not copied
+into `layers.csv`: a scripted solve does not use them, and they are one
+join away on `metadata_file` (ADR 0036). Memory: one group matrix at a
+time, about two to three times its size while the rules are applied; the
+matrices are never made dense. Decisions are recorded in ADR 0031 and
+ADRs 0033 to 0036.
 
 ## Files written
 
@@ -201,13 +203,8 @@ In `<project_dir>/<output_dir>/`:
   `Matrix::dgCMatrix`, layers by planning units, with the layers' names
   as row names, no column names and no stored zeros;
 
-- `groups.csv`: one row per matrix, with `group`, `file` (relative to
-  `output_dir`), `type` (its layers' types, separated by `;` if more
-  than one), `source` (its layers' NAT_DATA folders, the `subdir` of
-  `layers.csv`, separated by `;`), `n_layers`, `nnz` (stored values) and
-  `presence_only` (`TRUE` if it stores values and all are 1);
-
-- `layers.csv`: one row per layer, as returned (see Value);
+- `layers.csv`: one row per layer, as returned (see Value); its `file`
+  column lists the matrices;
 
 - `dropped_layers.csv`: `group`, `name` and `reason`: the rows of
   `rij_dir`'s, then the layers dropped by rule 1, with the reason
@@ -218,9 +215,7 @@ In `<project_dir>/<output_dir>/`:
 
 - `boundary.rds`: a `Matrix::dsCMatrix`, planning units by planning
   units, in metres; off the diagonal the length of the edge two planning
-  units share, on it each planning unit's perimeter;
-
-- `format_version.txt`: `1`, the sparse layout's version.
+  units share, on it each planning unit's perimeter.
 
 The CSV files are written with
 [`utils::write.csv()`](https://rdrr.io/r/utils/write.table.html)
@@ -229,7 +224,7 @@ the fewest significant digits (15 to 17) that read back identical, as
 [`extract_wtw_natdata_sparse()`](https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.md)
 writes them. Other files in `output_dir`, such as the standard format's,
 are left as they are, including group matrices of an earlier run that
-this one does not write; `groups.csv` lists the matrices.
+this one does not write; `layers.csv` lists the current matrices.
 
 ## See also
 
@@ -288,9 +283,8 @@ if (requireNamespace("prioritizr", quietly = TRUE) &&
 
   # Step 05: the sparse project
   x <- write_wtw_sparse_project(project_dir, metadata_file)
-  x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
+  x[, c("group", "name", "type", "goal", "n_pu", "total")]
   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
-  read.csv(file.path(project_dir, "wtw", "groups.csv"))
 
   # Planning units by planning units, in metres
   bm <- readRDS(file.path(project_dir, "wtw", "boundary.rds"))

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,9 +29,20 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.1/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.6.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.6.0" id="constechr-060">constechr 0.6.0<a class="anchor" aria-label="anchor" href="#constechr-060"></a></h2>
+<p>A minor release that trims the sparse WTW project to what a scripted solve uses (<a href="https://github.com/NCC-CNC/constechr/issues/180" class="external-link">#180</a>, <a href="https://github.com/NCC-CNC/constechr/issues/182" class="external-link">#182</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.6.0")</code>. No arguments change; two output files and ten <code>layers.csv</code> columns of <code><a href="../reference/write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code> are removed, which 0.x allows in a minor release (ADR 0004). The matrices, their values and goals, <code>dropped_layers.csv</code>, the planning units and <code>boundary.rds</code> are unchanged.</p>
+<div class="section level3">
+<h3 id="breaking-changes-0-6-0">Breaking changes<a class="anchor" aria-label="anchor" href="#breaking-changes-0-6-0"></a></h3>
+<ul><li>
+<code><a href="../reference/write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code> no longer writes <code>groups.csv</code> or <code>format_version.txt</code> (<a href="https://github.com/NCC-CNC/constechr/issues/180" class="external-link">#180</a>, ADR 0035). <code>layers.csv</code> lists the matrices in its <code>file</code> column, so a reader loads <code>unique(layers$file)</code> in place of <code>groups.csv</code>’s <code>file</code>.</li>
+<li>
+<code><a href="../reference/write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code>’s <code>layers.csv</code> and returned table keep only the columns a scripted solve uses: <code>group</code>, <code>file</code>, <code>row</code>, <code>name</code>, <code>type</code>, <code>theme</code>, <code>goal</code>, <code>metadata_file</code> and the statistics (<a href="https://github.com/NCC-CNC/constechr/issues/182" class="external-link">#182</a>, ADR 0036). The display fields <code>title</code>, <code>legend</code>, <code>values</code>, <code>color</code>, <code>labels</code>, <code>unit</code>, <code>provenance</code>, <code>visible</code>, <code>hidden</code> and <code>downloadable</code> are no longer copied; join <code>metadata_file</code> to <code>wtw-metadata.csv</code>’s <code>File</code> for them.</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.5.1" id="constechr-051">constechr 0.5.1<a class="anchor" aria-label="anchor" href="#constechr-051"></a></h2>
 <p>A patch release that makes raster writes round exactly on every platform (<a href="https://github.com/NCC-CNC/constechr/issues/165" class="external-link">#165</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.5.1")</code>. No arguments change; results change only on Windows, for two values.</p>

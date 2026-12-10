@@ -23,7 +23,7 @@ WTW project for the same planning units; only the storage differs."></head><body
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.5.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -45,7 +45,7 @@ WTW project for the same planning units; only the storage differs."></head><body
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Write a sparse Where To Work project from sparse layers and metadata</h1>
-      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.5.1/R/wtw-sparse-project.R" class="external-link"><code>R/wtw-sparse-project.R</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.6.0/R/wtw-sparse-project.R" class="external-link"><code>R/wtw-sparse-project.R</code></a></small>
       <div class="d-none name"><code>write_wtw_sparse_project.Rd</code></div>
     </div>
 
@@ -126,15 +126,14 @@ file to write exists.</p></dd>
     <p>The layer table, invisibly: a data frame with one row per layer
 of the matrices written, by group and row, and the columns <code>group</code>,
 <code>file</code> (the matrix file, relative to <code>output_dir</code>), <code>row</code> (the layer's
-row in it), <code>name</code> (its row name); the metadata's fields, lower-cased:
-<code>type</code>, <code>theme</code>, <code>title</code> (<code>Name</code>), <code>legend</code>, <code>values</code>, <code>color</code>,
-<code>labels</code>, <code>unit</code>, <code>provenance</code>, <code>visible</code>, <code>hidden</code>, <code>downloadable</code>
-(text, <code>NA</code> where missing), <code>goal</code> (a number rounded to
-<code>goal_decimals</code> decimal places, <code>NA</code> where missing) and
-<code>metadata_file</code> (<code>File</code>); then statistics of the final values over the
-planning units, from <code><a href="rij_layer_stats.html">rij_layer_stats()</a></code>: <code>n_pu</code> (planning units with
-a non-zero value), <code>total</code>, <code>min_nonzero</code>, <code>max</code> and <code>n_values</code>
-(distinct values, zeros included).</p>
+row in it), <code>name</code> (its row name); from the metadata, lower-cased:
+<code>type</code>, <code>theme</code> (text, <code>NA</code> where missing), <code>goal</code> (a number rounded
+to <code>goal_decimals</code> decimal places, <code>NA</code> where missing) and
+<code>metadata_file</code> (<code>File</code>, the join to the metadata); then statistics
+of the final values over the planning units, from
+<code><a href="rij_layer_stats.html">rij_layer_stats()</a></code>: <code>n_pu</code> (planning units with a non-zero value),
+<code>total</code>, <code>min_nonzero</code>, <code>max</code> and <code>n_values</code> (distinct values, zeros
+included).</p>
     </div>
     <div class="section level2">
     <h2 id="method">Method<a class="anchor" aria-label="anchor" href="#method"></a></h2>
@@ -200,11 +199,14 @@ yaml writes in scientific notation. With <code>NULL</code> or <code>Inf</code> t
 keep the metadata's full precision. The metadata is not changed.</p></li>
 <li><p><strong>Statistics</strong> in <code>layers.csv</code> come from <code><a href="rij_layer_stats.html">rij_layer_stats()</a></code> on the
 final matrices.</p></li>
-</ol><p>The other fields of each layer come from the metadata, so edits to
-<code>wtw-metadata.csv</code> (goals, names, legends) carry through, as they do in
-the standard format. Memory: one group matrix at a time, about two to
-three times its size while the rules are applied; the matrices are never
-made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.</p>
+</ol><p>Each layer's type, theme and goal come from the metadata, so edits to
+<code>wtw-metadata.csv</code> carry through, as they do in the standard format. Its
+display fields (<code>Name</code>, legends, colours and the rest) are not copied
+into <code>layers.csv</code>: a scripted solve does not use them, and they are one
+join away on <code>metadata_file</code> (ADR 0036). Memory: one group matrix at a
+time, about two to three times its size while the rules are applied;
+the matrices are never made dense. Decisions are recorded in ADR 0031
+and ADRs 0033 to 0036.</p>
     </div>
     <div class="section level2">
     <h2 id="files-written">Files written<a class="anchor" aria-label="anchor" href="#files-written"></a></h2>
@@ -213,26 +215,21 @@ made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.</p>
 <p>In <code>&lt;project_dir&gt;/&lt;output_dir&gt;/</code>:</p><ul><li><p>the group matrices, <code>species/&lt;stem&gt;.rds</code> and <code>&lt;type&gt;_&lt;folder&gt;.rds</code>:
 <code>Matrix::dgCMatrix</code>, layers by planning units, with the layers' names
 as row names, no column names and no stored zeros;</p></li>
-<li><p><code>groups.csv</code>: one row per matrix, with <code>group</code>, <code>file</code> (relative to
-<code>output_dir</code>), <code>type</code> (its layers' types, separated by <code>;</code> if more than
-one), <code>source</code> (its layers' NAT_DATA folders, the <code>subdir</code> of
-<code>layers.csv</code>, separated by <code>;</code>), <code>n_layers</code>, <code>nnz</code> (stored values) and
-<code>presence_only</code> (<code>TRUE</code> if it stores values and all are 1);</p></li>
-<li><p><code>layers.csv</code>: one row per layer, as returned (see Value);</p></li>
+<li><p><code>layers.csv</code>: one row per layer, as returned (see Value); its <code>file</code>
+column lists the matrices;</p></li>
 <li><p><code>dropped_layers.csv</code>: <code>group</code>, <code>name</code> and <code>reason</code>: the rows of
 <code>rij_dir</code>'s, then the layers dropped by rule 1, with the reason <code>"no values after conversion to &lt;datatype&gt;"</code> (a layer with no non-zero
 value) or <code>"values sum to 0"</code>;</p></li>
 <li><p><code>planning_units.tif</code> and <code>pu_cells.rds</code>, copied from <code>rij_dir</code>;</p></li>
 <li><p><code>boundary.rds</code>: a <code>Matrix::dsCMatrix</code>, planning units by planning units,
 in metres; off the diagonal the length of the edge two planning units
-share, on it each planning unit's perimeter;</p></li>
-<li><p><code>format_version.txt</code>: <code>1</code>, the sparse layout's version.</p></li>
+share, on it each planning unit's perimeter.</p></li>
 </ul><p>The CSV files are written with <code><a href="https://rdrr.io/r/utils/write.table.html" class="external-link">utils::write.csv()</a></code> (<code>row.names = FALSE</code>), missing values as empty fields and doubles with the fewest
 significant digits (15 to 17) that read back identical, as
 <code><a href="extract_wtw_natdata_sparse.html">extract_wtw_natdata_sparse()</a></code> writes them. Other files in <code>output_dir</code>,
 such as the standard format's, are left as they are, including group
-matrices of an earlier run that this one does not write; <code>groups.csv</code>
-lists the matrices.</p>
+matrices of an earlier run that this one does not write; <code>layers.csv</code>
+lists the current matrices.</p>
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
@@ -285,9 +282,8 @@ and <code><a href="rij_layer_stats.html">rij_layer_stats()</a></code>, which it 
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Step 05: the sparse project</span></span></span>
 <span class="r-in"><span>  <span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">write_wtw_sparse_project</span><span class="op">(</span><span class="va">project_dir</span>, <span class="va">metadata_file</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"name"</span>, <span class="st">"type"</span>, <span class="st">"title"</span>, <span class="st">"goal"</span>, <span class="st">"n_pu"</span>, <span class="st">"max"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-in"><span>  <span class="va">x</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"name"</span>, <span class="st">"type"</span>, <span class="st">"goal"</span>, <span class="st">"n_pu"</span>, <span class="st">"total"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"wtw"</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"wtw"</span>, <span class="st">"groups.csv"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span>  <span class="co"># Planning units by planning units, in metres</span></span></span>
 <span class="r-in"><span>  <span class="va">bm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">readRDS</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">project_dir</span>, <span class="st">"wtw"</span>, <span class="st">"boundary.rds"</span><span class="op">)</span><span class="op">)</span></span></span>
