@@ -140,6 +140,26 @@ scripts read (`group`, `file`, `type`, `name`, `goal`); the prototype's
 `groups.csv` and `format_version.txt` are not written (ADR 0035). A reader
 loads the matrices listed in `unique(layers$file)`.
 
+## Reading the sparse project
+
+Two readers sit next to the writer, for wtw-solve and any other tool that
+solves with the sparse project (issue #186, ADR 0037):
+
+- `read_wtw_sparse_project(wtw_dir)` checks that `layers.csv`,
+  `boundary.rds`, `planning_units.tif`, `pu_cells.rds` and every matrix in
+  `unique(layers$file)` exist, and that `layers.csv` has `file`, `row`,
+  `name`, `type`, `theme` and `goal`, with rows 1 to n per file, unique
+  names and known types. It returns `layers.csv` typed as the writer
+  returns it, and reads no matrix.
+- `load_wtw_sparse_matrices(wtw_dir, layers, names = NULL)` reads each
+  matrix file holding a layer in `names` (all for `NULL`), one at a time,
+  checking it is a `dgCMatrix` with the row names of its `layers.csv`
+  rows, in row order, and one column per planning unit; and that
+  `boundary.rds` is n by n. It returns `list(theme, weight, include,
+  exclude, boundary, pu_cells)`, a 0-row matrix for a type with none.
+
+Goal ranges and planning-unit area stay with the solving tool.
+
 ## Intermediate files
 
 Step 03 in the sparse format writes to `<project_dir>/rij/`:
@@ -188,6 +208,7 @@ Steps 04 and 05 read them, as the standard steps read `tifs/`.
 | `wtw_layer_metadata()`, `read_natdata_species_metadata()` | Use case (WTW, NAT_DATA) | #161 | Step 04's rules, from layer statistics, for either format |
 | `extract_wtw_natdata_sparse()` | Use case (WTW) | #162 | Sparse step 03, for an AOI or national |
 | `write_wtw_sparse_project()` | Use case (WTW) | #163 | Sparse step 05; then release v0.5.0 |
+| `read_wtw_sparse_project()`, `load_wtw_sparse_matrices()` | Use case (WTW) | #186 | Read and check the sparse project, for wtw-solve |
 
 ## Not changed
 
