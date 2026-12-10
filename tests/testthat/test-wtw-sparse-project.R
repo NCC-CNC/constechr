@@ -6,8 +6,8 @@
 # wtw-data-prep2's sparse step 05 (`build_wtw_sparse()` in R/05_wtw.R, its
 # tests in tests/testthat/test-sparse.R) calls write_wtw_sparse_project()
 # with `rij_dir = "rij"` and `output_dir = "wtw"`, and relies on (ADR 0029):
-# groups.csv's `file` column (relative to `wtw/`) listing matrices that
-# rbind() into every layer; layers.csv's `name`, `metadata_file`, `type`,
+# layers.csv's `file` column (relative to `wtw/`) listing matrices that
+# rbind() into every layer; its `name`, `metadata_file`, `type`,
 # `title` and a numeric `goal` (NA where the metadata's Goal is empty,
 # rounded to 7 decimal places as its -configs.yaml holds goals);
 # pu_cells.rds as an integer vector; planning_units.tif; boundary.rds in
@@ -151,8 +151,8 @@ sparse_metadata <- function() {
 # The final matrices of a sparse project, bound into one, as wtw-data-prep2
 # reads them.
 read_sparse_project <- function(wtw_dir) {
-  groups <- utils::read.csv(file.path(wtw_dir, "groups.csv"))
-  do.call(rbind, lapply(file.path(wtw_dir, groups$file), readRDS))
+  layers <- utils::read.csv(file.path(wtw_dir, "layers.csv"))
+  do.call(rbind, lapply(file.path(wtw_dir, unique(layers$file)), readRDS))
 }
 
 # Runs write_wtw_sparse_project() on a new hand-built project, warnings
@@ -263,29 +263,8 @@ test_that("files and tables are as specified (wtw-data-prep2)", {
     list.files(wtw_dir, recursive = TRUE),
     c(
       "boundary.rds", "dropped_layers.csv", "exclude_urban.rds",
-      "format_version.txt", "groups.csv", "include_pa.rds", "layers.csv",
-      "planning_units.tif", "pu_cells.rds", "species/features.rds",
-      "weight_carbon.rds"
-    )
-  )
-  expect_identical(readLines(file.path(wtw_dir, "format_version.txt")), "1")
-
-  groups <- utils::read.csv(file.path(wtw_dir, "groups.csv"))
-  expect_identical(
-    groups,
-    data.frame(
-      group = c("features", "weight_carbon", "include_pa", "exclude_urban"),
-      file = c(
-        "species/features.rds", "weight_carbon.rds", "include_pa.rds",
-        "exclude_urban.rds"
-      ),
-      type = c("theme", "weight", "include", "exclude"),
-      source = c(
-        "themes/species", "weights/carbon", "includes/pa", "excludes/urban"
-      ),
-      n_layers = c(2L, 2L, 1L, 1L),
-      nnz = c(5L, 2L, 3L, 0L),
-      presence_only = c(FALSE, FALSE, TRUE, FALSE)
+      "include_pa.rds", "layers.csv", "planning_units.tif", "pu_cells.rds",
+      "species/features.rds", "weight_carbon.rds"
     )
   )
 
@@ -313,6 +292,13 @@ test_that("files and tables are as specified (wtw-data-prep2)", {
         "Layer", c("T_sp_c", "T_sp.a", "W_carbon", "W_neg", "I_pa", "E_low")
       ),
       goal = c(0.5, 0.25, NA, NA, NA, NA)
+    )
+  )
+  expect_identical(
+    layers$file,
+    c(
+      "species/features.rds", "species/features.rds", "weight_carbon.rds",
+      "weight_carbon.rds", "include_pa.rds", "exclude_urban.rds"
     )
   )
   expect_identical(
@@ -434,8 +420,9 @@ test_that("edited metadata carries through", {
   )
   expect_true("T_sp.a" %in% layers$name)
   expect_identical(layers$type[layers$name == "T_sp.a"], "weight")
-  groups <- utils::read.csv(file.path(project, "wtw", "groups.csv"))
-  expect_identical(groups$type[1], "theme;weight")
+  expect_identical(
+    layers$type[layers$group == "features"], c("theme", "weight")
+  )
 })
 
 test_that("a rule applies to its rows only, whichever rows take it", {
@@ -660,7 +647,7 @@ test_that("overwrite = FALSE stops before writing; other files are kept", {
     project, sparse_metadata(),
     output_dir = "sparse/out", overwrite = FALSE
   ))
-  expect_true(file.exists(file.path(project, "sparse", "out", "groups.csv")))
+  expect_true(file.exists(file.path(project, "sparse", "out", "layers.csv")))
 })
 
 test_that("no layer left writes empty tables", {
@@ -676,8 +663,8 @@ test_that("no layer left writes empty tables", {
     "W_sum0.tif"
   )
   expect_identical(nrow(table), 0L)
-  groups_csv <- utils::read.csv(file.path(project, "wtw", "groups.csv"))
-  expect_identical(nrow(groups_csv), 0L)
+  layers_csv <- utils::read.csv(file.path(project, "wtw", "layers.csv"))
+  expect_identical(nrow(layers_csv), 0L)
   expect_identical(
     readRDS(file.path(project, "wtw", "boundary.rds"))[1, 1], 4000
   )

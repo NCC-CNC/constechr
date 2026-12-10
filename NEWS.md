@@ -1,5 +1,16 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr (development version)
+
+## Breaking changes
+
+- `write_wtw_sparse_project()` no longer writes `groups.csv` or
+  `format_version.txt` (#180, ADR 0035). `layers.csv` lists the matrices
+  in its `file` column, so a reader loads `unique(layers$file)` in place
+  of `groups.csv`'s `file`. The matrices, `layers.csv`,
+  `dropped_layers.csv`, the planning units and `boundary.rds` are
+  unchanged.
+
 # constechr 0.5.1
 
 A patch release that makes raster writes round exactly on every platform

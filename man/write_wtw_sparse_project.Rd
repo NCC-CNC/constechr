@@ -158,28 +158,23 @@ In \verb{<project_dir>/<output_dir>/}:
 \item the group matrices, \verb{species/<stem>.rds} and \verb{<type>_<folder>.rds}:
 \code{Matrix::dgCMatrix}, layers by planning units, with the layers' names
 as row names, no column names and no stored zeros;
-\item \code{groups.csv}: one row per matrix, with \code{group}, \code{file} (relative to
-\code{output_dir}), \code{type} (its layers' types, separated by \verb{;} if more than
-one), \code{source} (its layers' NAT_DATA folders, the \code{subdir} of
-\code{layers.csv}, separated by \verb{;}), \code{n_layers}, \code{nnz} (stored values) and
-\code{presence_only} (\code{TRUE} if it stores values and all are 1);
-\item \code{layers.csv}: one row per layer, as returned (see Value);
+\item \code{layers.csv}: one row per layer, as returned (see Value); its \code{file}
+column lists the matrices;
 \item \code{dropped_layers.csv}: \code{group}, \code{name} and \code{reason}: the rows of
 \code{rij_dir}'s, then the layers dropped by rule 1, with the reason \code{"no values after conversion to <datatype>"} (a layer with no non-zero
 value) or \code{"values sum to 0"};
 \item \code{planning_units.tif} and \code{pu_cells.rds}, copied from \code{rij_dir};
 \item \code{boundary.rds}: a \code{Matrix::dsCMatrix}, planning units by planning units,
 in metres; off the diagonal the length of the edge two planning units
-share, on it each planning unit's perimeter;
-\item \code{format_version.txt}: \code{1}, the sparse layout's version.
+share, on it each planning unit's perimeter.
 }
 
 The CSV files are written with \code{\link[utils:write.csv]{utils::write.csv()}} (\code{row.names = FALSE}), missing values as empty fields and doubles with the fewest
 significant digits (15 to 17) that read back identical, as
 \code{\link[=extract_wtw_natdata_sparse]{extract_wtw_natdata_sparse()}} writes them. Other files in \code{output_dir},
 such as the standard format's, are left as they are, including group
-matrices of an earlier run that this one does not write; \code{groups.csv}
-lists the matrices.
+matrices of an earlier run that this one does not write; \code{layers.csv}
+lists the current matrices.
 }
 
 \examples{
@@ -217,7 +212,6 @@ if (requireNamespace("prioritizr", quietly = TRUE) &&
   x <- write_wtw_sparse_project(project_dir, metadata_file)
   x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
-  read.csv(file.path(project_dir, "wtw", "groups.csv"))
 
   # Planning units by planning units, in metres
   bm <- readRDS(file.path(project_dir, "wtw", "boundary.rds"))

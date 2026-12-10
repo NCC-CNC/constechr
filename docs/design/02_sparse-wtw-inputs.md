@@ -32,7 +32,7 @@ they move to constechr as a use-case function (see
 | 02 AOI to grid | Required: `aoi/pu_1km.tif` | Optional; without an AOI the planning units are every cell of `_1km/idx.tif` with data (national) |
 | 03 national data | `extract_wtw_natdata()`: one GeoTIFF per layer in `tifs/` | `extract_wtw_natdata_sparse()`: one rij matrix per group in `rij/`, plus `rij/layers.csv` |
 | 04 metadata | `wtw_layer_metadata()` on statistics read from the GeoTIFFs | `wtw_layer_metadata()` on statistics from `rij/layers.csv`; the same `wtw/metadata/wtw-metadata.csv` |
-| 05 build | `attribute.csv.gz`, `spatial.tif`, boundary, configuration | `write_wtw_sparse_project()`: final matrices, `groups.csv`, `layers.csv`, boundary and planning units, in `wtw/` |
+| 05 build | `attribute.csv.gz`, `spatial.tif`, boundary, configuration | `write_wtw_sparse_project()`: final matrices, `layers.csv`, boundary and planning units, in `wtw/` |
 
 No AOI (a national run) is for the sparse format only.
 
@@ -121,10 +121,8 @@ Written to `<project_dir>/wtw/` by default.
 | `species/<stem>.rds` | One `dgCMatrix` (layers by planning units) per NAT_DATA `.rds` file |
 | `<type>_<folder>.rds` | GeoTIFF layers grouped by catalogue `type` and the last folder of `path`: `theme_habitat`, `include_includes`, `weight_carbon`, and so on |
 | `boundary.rds` | `dsCMatrix`, n by n, in metres; the diagonal is each planning unit's perimeter |
-| `groups.csv` | One row per matrix file: `group`, `file`, `type`, `source`, `n_layers`, `nnz`, `presence_only` |
-| `layers.csv` | One row per layer; columns listed below |
+| `layers.csv` | One row per layer; columns listed below. Its `file` column lists the matrices |
 | `dropped_layers.csv` | `group`, `name`, `reason` for every feature dropped (no values in the planning units; no values after conversion; values sum to 0, ADR 0033) |
-| `format_version.txt` | The sparse layout's version, `1`, so later layout changes can be detected |
 
 `layers.csv` columns, in order:
 
@@ -136,8 +134,10 @@ Written to `<project_dir>/wtw/` by default.
 3. Statistics after the step 05 rules: `n_pu`, `total`, `min_nonzero`,
    `max`, `n_values`.
 
-`groups.csv` and `layers.csv` keep the columns of the prototype outputs that
-existing scripts read (`group`, `file`, `type`, `name`, `goal`).
+`layers.csv` keeps the columns of the prototype outputs that existing
+scripts read (`group`, `file`, `type`, `name`, `goal`); the prototype's
+`groups.csv` and `format_version.txt` are not written (ADR 0035). A reader
+loads the matrices listed in `unique(layers$file)`.
 
 ## Intermediate files
 

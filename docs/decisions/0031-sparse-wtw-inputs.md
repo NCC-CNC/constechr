@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (issue #158, 2026-12-04)
+Accepted (issue #158, 2026-12-04); decisions 4 and 5 amended by ADR 0035
+(issue #180, 2026-12-10): no `groups.csv` or `format_version.txt`.
 
 ## Context
 
