@@ -103,11 +103,14 @@
 #' 8. **Statistics** in `layers.csv` come from [rij_layer_stats()] on the
 #'    final matrices.
 #'
-#' The other fields of each layer come from the metadata, so edits to
-#' `wtw-metadata.csv` (goals, names, legends) carry through, as they do in
-#' the standard format. Memory: one group matrix at a time, about two to
-#' three times its size while the rules are applied; the matrices are never
-#' made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
+#' Each layer's type, theme and goal come from the metadata, so edits to
+#' `wtw-metadata.csv` carry through, as they do in the standard format. Its
+#' display fields (`Name`, legends, colours and the rest) are not copied
+#' into `layers.csv`: a scripted solve does not use them, and they are one
+#' join away on `metadata_file` (ADR 0036). Memory: one group matrix at a
+#' time, about two to three times its size while the rules are applied;
+#' the matrices are never made dense. Decisions are recorded in ADR 0031
+#' and ADRs 0033 to 0036.
 #'
 #' @section Files written:
 #' In `<project_dir>/<output_dir>/`:
@@ -136,15 +139,14 @@
 #' @return The layer table, invisibly: a data frame with one row per layer
 #'   of the matrices written, by group and row, and the columns `group`,
 #'   `file` (the matrix file, relative to `output_dir`), `row` (the layer's
-#'   row in it), `name` (its row name); the metadata's fields, lower-cased:
-#'   `type`, `theme`, `title` (`Name`), `legend`, `values`, `color`,
-#'   `labels`, `unit`, `provenance`, `visible`, `hidden`, `downloadable`
-#'   (text, `NA` where missing), `goal` (a number rounded to
-#'   `goal_decimals` decimal places, `NA` where missing) and
-#'   `metadata_file` (`File`); then statistics of the final values over the
-#'   planning units, from [rij_layer_stats()]: `n_pu` (planning units with
-#'   a non-zero value), `total`, `min_nonzero`, `max` and `n_values`
-#'   (distinct values, zeros included).
+#'   row in it), `name` (its row name); from the metadata, lower-cased:
+#'   `type`, `theme` (text, `NA` where missing), `goal` (a number rounded
+#'   to `goal_decimals` decimal places, `NA` where missing) and
+#'   `metadata_file` (`File`, the join to the metadata); then statistics
+#'   of the final values over the planning units, from
+#'   [rij_layer_stats()]: `n_pu` (planning units with a non-zero value),
+#'   `total`, `min_nonzero`, `max` and `n_values` (distinct values, zeros
+#'   included).
 #'
 #' @family wtw
 #' @seealso [extract_wtw_natdata_sparse()], which writes `rij_dir`;
@@ -185,7 +187,7 @@
 #'
 #'   # Step 05: the sparse project
 #'   x <- write_wtw_sparse_project(project_dir, metadata_file)
-#'   x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
+#'   x[, c("group", "name", "type", "goal", "n_pu", "total")]
 #'   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
 #'
 #'   # Planning units by planning units, in metres
@@ -662,10 +664,6 @@ sparse_project_group <- function(part, in_dir, out_dir, n_pu, call) {
   table <- data.frame(
     group = part$group, file = file, row = seq_len(nrow(rij)),
     name = part$out_name, type = part$Type, theme = part$Theme,
-    title = part$Name, legend = part$Legend, values = part$Values,
-    color = part$Color, labels = part$Labels, unit = part$Unit,
-    provenance = part$Provenance, visible = part$Visible,
-    hidden = part$Hidden, downloadable = part$Downloadable,
     goal = part$goal, metadata_file = part$metadata_file,
     n_pu = stats$n_nonzero, total = stats$total,
     min_nonzero = stats$min_nonzero, max = stats$max,
@@ -713,9 +711,7 @@ sparse_project_table <- function(tables) {
     num <- numeric()
     return(data.frame(
       group = chr, file = chr, row = integer(), name = chr, type = chr,
-      theme = chr, title = chr, legend = chr, values = chr, color = chr,
-      labels = chr, unit = chr, provenance = chr, visible = chr,
-      hidden = chr, downloadable = chr, goal = num, metadata_file = chr,
+      theme = chr, goal = num, metadata_file = chr,
       n_pu = integer(), total = num, min_nonzero = num, max = num,
       n_values = integer(), stringsAsFactors = FALSE
     ))

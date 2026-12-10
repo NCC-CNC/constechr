@@ -127,10 +127,11 @@ Written to `<project_dir>/wtw/` by default.
 `layers.csv` columns, in order:
 
 1. `group`, `file`, `row`, `name`.
-2. The `wtw-metadata.csv` fields, lower-cased: `type`, `theme`, `title` (its
-   `Name`), `legend`, `values`, `color`, `labels`, `unit`, `provenance`,
-   `visible`, `hidden`, `downloadable`, `goal`, `metadata_file` (its
-   `File`).
+2. From `wtw-metadata.csv`, lower-cased: `type`, `theme`, `goal`,
+   `metadata_file` (its `File`). The display fields (`Name`, `Legend`,
+   `Values`, `Color`, `Labels`, `Unit`, `Provenance`, `Visible`, `Hidden`,
+   `Downloadable`) are not copied: join `metadata_file` to the metadata
+   for them (ADR 0036).
 3. Statistics after the step 05 rules: `n_pu`, `total`, `min_nonzero`,
    `max`, `n_values`.
 

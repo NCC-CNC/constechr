@@ -10,6 +10,13 @@
   of `groups.csv`'s `file`. The matrices, `layers.csv`,
   `dropped_layers.csv`, the planning units and `boundary.rds` are
   unchanged.
+- `write_wtw_sparse_project()`'s `layers.csv` and returned table keep
+  only the columns a scripted solve uses: `group`, `file`, `row`, `name`,
+  `type`, `theme`, `goal`, `metadata_file` and the statistics (#182, ADR
+  0036). The display fields `title`, `legend`, `values`, `color`,
+  `labels`, `unit`, `provenance`, `visible`, `hidden` and `downloadable`
+  are no longer copied; join `metadata_file` to `wtw-metadata.csv`'s
+  `File` for them.
 
 # constechr 0.5.1
 
