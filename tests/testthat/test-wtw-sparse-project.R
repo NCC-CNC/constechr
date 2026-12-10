@@ -7,8 +7,8 @@
 # tests in tests/testthat/test-sparse.R) calls write_wtw_sparse_project()
 # with `rij_dir = "rij"` and `output_dir = "wtw"`, and relies on (ADR 0029):
 # layers.csv's `file` column (relative to `wtw/`) listing matrices that
-# rbind() into every layer; its `name`, `metadata_file`, `type`,
-# `title` and a numeric `goal` (NA where the metadata's Goal is empty,
+# rbind() into every layer; its `name`, `metadata_file`, `type` and a
+# numeric `goal` (NA where the metadata's Goal is empty,
 # rounded to 7 decimal places as its -configs.yaml holds goals);
 # pu_cells.rds as an integer vector; planning_units.tif; boundary.rds in
 # metres (1 km cells: perimeters 4000, shared edges 1000); and
@@ -272,14 +272,12 @@ test_that("files and tables are as specified (wtw-data-prep2)", {
   expect_identical(
     names(layers),
     c(
-      "group", "file", "row", "name", "type", "theme", "title", "legend",
-      "values", "color", "labels", "unit", "provenance", "visible", "hidden",
-      "downloadable", "goal", "metadata_file", "n_pu", "total",
-      "min_nonzero", "max", "n_values"
+      "group", "file", "row", "name", "type", "theme", "goal",
+      "metadata_file", "n_pu", "total", "min_nonzero", "max", "n_values"
     )
   )
   expect_identical(
-    layers[c("group", "row", "name", "type", "title", "goal")],
+    layers[c("group", "row", "name", "type", "goal")],
     data.frame(
       group = c(
         "features", "features", "weight_carbon", "weight_carbon",
@@ -288,9 +286,6 @@ test_that("files and tables are as specified (wtw-data-prep2)", {
       row = c(1L, 2L, 1L, 2L, 1L, 1L),
       name = c("T_sp_c", "T_sp_a", "W_carbon", "W_neg", "I_pa", "E_low"),
       type = c("theme", "theme", "weight", "weight", "include", "exclude"),
-      title = paste(
-        "Layer", c("T_sp_c", "T_sp.a", "W_carbon", "W_neg", "I_pa", "E_low")
-      ),
       goal = c(0.5, 0.25, NA, NA, NA, NA)
     )
   )
@@ -350,9 +345,7 @@ test_that("the returned table is layers.csv", {
   layers <- utils::read.csv(
     file.path(project, "wtw", "layers.csv"),
     colClasses = c(
-      theme = "character", visible = "character", hidden = "character",
-      downloadable = "character", labels = "character", values = "character",
-      max = "numeric"
+      theme = "character", max = "numeric"
     ),
     na.strings = ""
   )
@@ -406,18 +399,14 @@ test_that("edited metadata carries through", {
   skip_if_not_installed("prioritizr")
   metadata <- sparse_metadata()
   metadata$Goal[metadata$File == "T_sp_c.tif"] <- "0.75"
-  metadata$Name[metadata$File == "T_sp_c.tif"] <- "Edited name"
-  metadata$Color[metadata$File == "I_pa.tif"] <- "#000000, #ffffff"
+  metadata$Theme[metadata$File == "T_sp_c.tif"] <- "Edited theme"
   # A theme turned into a weight: clamped, not renamed
   metadata$Type[metadata$File == "T_sp.a.tif"] <- "weight"
   project <- run_sparse_project(metadata = metadata)
   layers <- utils::read.csv(file.path(project, "wtw", "layers.csv"))
   row <- layers[layers$metadata_file == "T_sp_c.tif", ]
   expect_identical(row$goal, 0.75)
-  expect_identical(row$title, "Edited name")
-  expect_identical(
-    layers$color[layers$name == "I_pa"], "#000000, #ffffff"
-  )
+  expect_identical(row$theme, "Edited theme")
   expect_true("T_sp.a" %in% layers$name)
   expect_identical(layers$type[layers$name == "T_sp.a"], "weight")
   expect_identical(
@@ -512,7 +501,7 @@ test_that("goal_decimals is checked", {
 test_that("metadata is read from a file, as step 05 reads it", {
   skip_if_not_installed("prioritizr")
   metadata <- sparse_metadata()
-  metadata$Name[1] <- "Café sedge"
+  metadata$Theme[1] <- "Café sedges"
   metadata$Goal[2] <- NA
   dir <- tempfile("meta")
   dir.create(dir)
@@ -525,7 +514,7 @@ test_that("metadata is read from a file, as step 05 reads it", {
     file.path(project, "wtw", "layers.csv"),
     encoding = "UTF-8"
   )
-  expect_identical(layers$title[1], "Café sedge")
+  expect_identical(layers$theme[1], "Café sedges")
   expect_identical(layers$goal[1:2], c(0.5, NA))
 
   # Windows-1252 and UTF-8 with a byte order mark give the same table
@@ -737,9 +726,9 @@ test_that("the sparse project equals step 05 on the standard format (parity)", {
     for (name in names(out)) {
       expect_identical(as.numeric(x[name, ]), out[[name]], label = name)
     }
-    # Goals and titles from the metadata, by layer
+    # Types and goals from the metadata, by layer
     k <- match(table$metadata_file, metadata$File)
-    expect_identical(table$title, metadata$Name[k])
+    expect_identical(table$type, metadata$Type[k])
     expect_identical(
       table$goal, round(suppressWarnings(as.numeric(metadata$Goal[k])), 7)
     )

@@ -54,15 +54,14 @@ file to write exists.}
 The layer table, invisibly: a data frame with one row per layer
 of the matrices written, by group and row, and the columns \code{group},
 \code{file} (the matrix file, relative to \code{output_dir}), \code{row} (the layer's
-row in it), \code{name} (its row name); the metadata's fields, lower-cased:
-\code{type}, \code{theme}, \code{title} (\code{Name}), \code{legend}, \code{values}, \code{color},
-\code{labels}, \code{unit}, \code{provenance}, \code{visible}, \code{hidden}, \code{downloadable}
-(text, \code{NA} where missing), \code{goal} (a number rounded to
-\code{goal_decimals} decimal places, \code{NA} where missing) and
-\code{metadata_file} (\code{File}); then statistics of the final values over the
-planning units, from \code{\link[=rij_layer_stats]{rij_layer_stats()}}: \code{n_pu} (planning units with
-a non-zero value), \code{total}, \code{min_nonzero}, \code{max} and \code{n_values}
-(distinct values, zeros included).
+row in it), \code{name} (its row name); from the metadata, lower-cased:
+\code{type}, \code{theme} (text, \code{NA} where missing), \code{goal} (a number rounded
+to \code{goal_decimals} decimal places, \code{NA} where missing) and
+\code{metadata_file} (\code{File}, the join to the metadata); then statistics
+of the final values over the planning units, from
+\code{\link[=rij_layer_stats]{rij_layer_stats()}}: \code{n_pu} (planning units with a non-zero value),
+\code{total}, \code{min_nonzero}, \code{max} and \code{n_values} (distinct values, zeros
+included).
 }
 \description{
 Writes the final sparse inputs of a Where To Work (WTW) project, for
@@ -144,11 +143,14 @@ keep the metadata's full precision. The metadata is not changed.
 final matrices.
 }
 
-The other fields of each layer come from the metadata, so edits to
-\code{wtw-metadata.csv} (goals, names, legends) carry through, as they do in
-the standard format. Memory: one group matrix at a time, about two to
-three times its size while the rules are applied; the matrices are never
-made dense. Decisions are recorded in ADR 0031, ADR 0033 and ADR 0034.
+Each layer's type, theme and goal come from the metadata, so edits to
+\code{wtw-metadata.csv} carry through, as they do in the standard format. Its
+display fields (\code{Name}, legends, colours and the rest) are not copied
+into \code{layers.csv}: a scripted solve does not use them, and they are one
+join away on \code{metadata_file} (ADR 0036). Memory: one group matrix at a
+time, about two to three times its size while the rules are applied;
+the matrices are never made dense. Decisions are recorded in ADR 0031
+and ADRs 0033 to 0036.
 }
 
 \section{Files written}{
@@ -210,7 +212,7 @@ if (requireNamespace("prioritizr", quietly = TRUE) &&
 
   # Step 05: the sparse project
   x <- write_wtw_sparse_project(project_dir, metadata_file)
-  x[, c("group", "name", "type", "title", "goal", "n_pu", "max")]
+  x[, c("group", "name", "type", "goal", "n_pu", "total")]
   list.files(file.path(project_dir, "wtw"), recursive = TRUE)
 
   # Planning units by planning units, in metres
