@@ -232,6 +232,8 @@ Other wtw:
 \code{\link[=dataprep_columns]{dataprep_columns()}},
 \code{\link[=extract_wtw_natdata]{extract_wtw_natdata()}},
 \code{\link[=extract_wtw_natdata_sparse]{extract_wtw_natdata_sparse()}},
+\code{\link[=load_wtw_sparse_matrices]{load_wtw_sparse_matrices()}},
+\code{\link[=read_wtw_sparse_project]{read_wtw_sparse_project()}},
 \code{\link[=wtw_layer_metadata]{wtw_layer_metadata()}},
 \code{\link[=wtw_metadata_legends]{wtw_metadata_legends()}},
 \code{\link[=wtw_project_folders]{wtw_project_folders()}}

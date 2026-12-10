@@ -776,3 +776,444 @@ crs_metres <- function(x) {
   factor <- terra::linearUnits(x)
   if (!is.finite(factor) || factor <= 0) 1 else factor
 }
+
+#' Read and check the layer table of a sparse Where To Work project
+#'
+#' Reads `layers.csv` of a sparse Where To Work (WTW) project, as
+#' [write_wtw_sparse_project()] writes it, and checks that the project is
+#' complete and its table consistent, before a scripted solve loads the
+#' matrices with [load_wtw_sparse_matrices()]. It reads no matrix.
+#'
+#' @param wtw_dir The sparse project folder: a single folder path, the
+#'   `<project_dir>/<output_dir>` of [write_wtw_sparse_project()], by
+#'   default `<project_dir>/wtw`. Where the project lives is each tool's own
+#'   setting.
+#'
+#' @section Method:
+#' 1. **Files**: `wtw_dir` must hold `layers.csv`, `boundary.rds`,
+#'    `planning_units.tif` and `pu_cells.rds`.
+#' 2. **Reading**: `layers.csv` is read with [utils::read.csv()], every
+#'    column as text and empty fields as missing, then typed as
+#'    [write_wtw_sparse_project()] returns its table: `row`, `n_pu` and
+#'    `n_values` as integers; `goal`, `total`, `min_nonzero` and `max` as
+#'    doubles, read back exactly as written (ADR 0032); the other columns
+#'    as text. Columns other than these are kept as text.
+#' 3. **Checks**, each error naming the rows or values at fault:
+#'    `layers.csv` has the columns `file`, `row`, `name`, `type`, `theme`
+#'    and `goal`; every file in `unique(file)` exists in `wtw_dir`; each
+#'    file's `row` values are 1 to n, once each; names are given and
+#'    unique; `type` is `"theme"`, `"weight"`, `"include"` or `"exclude"`;
+#'    and `row`, `goal` and the statistics columns hold numbers (`row` whole
+#'    numbers).
+#'
+#' Goals are not range-checked, and planning-unit area is not computed:
+#' both are the solving tool's (ADR 0037). Matrix contents are checked by
+#' [load_wtw_sparse_matrices()] as it reads them.
+#'
+#' @return `layers.csv` as a data frame, typed as the table
+#'   [write_wtw_sparse_project()] returns (see its Value), with row names 1
+#'   to n.
+#'
+#' @family wtw
+#' @seealso [write_wtw_sparse_project()], which writes the project;
+#'   [load_wtw_sparse_matrices()] to load its matrices.
+#' @export
+#'
+#' @examples
+#' # A sparse project of the species and weight layers of a small
+#' # NAT_DATA-like folder, for an AOI (see write_wtw_sparse_project())
+#' natdata_dir <- system.file("extdata", "natdata", package = "constechr")
+#' aoi <- system.file("extdata", "aoi.gpkg", package = "constechr")
+#' project_dir <- file.path(tempdir(), "wtw_sparse_read")
+#'
+#' if (requireNamespace("prioritizr", quietly = TRUE) &&
+#'   requireNamespace("readxl", quietly = TRUE)) {
+#'   layers <- read_natdata_metadata(natdata_dir)
+#'   keep <- layers$type == "weight" | layers$file_name == "features.rds"
+#'   create_wtw_planning_units(aoi, natdata_dir, project_dir)
+#'   rij <- extract_wtw_natdata_sparse(
+#'     natdata_dir, project_dir,
+#'     layers = layers[keep, ], progress = NULL
+#'   )
+#'   metadata <- wtw_layer_metadata(
+#'     data.frame(
+#'       file = rij$metadata_file, subdir = rij$subdir,
+#'       n_values = rij$n_values, max = rij$max, product_id = rij$product_id
+#'     ),
+#'     read_natdata_metadata(natdata_dir, active_only = FALSE),
+#'     read_natdata_species_metadata(natdata_dir)
+#'   )
+#'   write_wtw_sparse_project(project_dir, metadata)
+#'
+#'   x <- read_wtw_sparse_project(file.path(project_dir, "wtw"))
+#'   x[, c("file", "row", "name", "type", "goal")]
+#' }
+read_wtw_sparse_project <- function(wtw_dir) {
+  call <- environment()
+  check_wtw_dir(wtw_dir, call)
+  needed <- file.path(
+    wtw_dir,
+    c("layers.csv", "boundary.rds", "planning_units.tif", "pu_cells.rds")
+  )
+  missing <- needed[!file.exists(needed)]
+  if (length(missing) > 0) {
+    cli::cli_abort(
+      c(
+        "{.arg wtw_dir} must hold the files {.fn write_wtw_sparse_project}
+        writes.",
+        "x" = "Missing: {.file {missing}}.",
+        "i" = "Run {.fn write_wtw_sparse_project} first, or give its output
+        folder as {.arg wtw_dir}."
+      ),
+      call = call
+    )
+  }
+  layers <- utils::read.csv(
+    needed[1],
+    colClasses = "character", na.strings = "", check.names = FALSE
+  )
+  check_sparse_project_layers(layers, wtw_dir, needed[1], call)
+}
+
+#' Load the matrices of a sparse Where To Work project
+#'
+#' Loads the layers, boundary and planning units of a sparse Where To Work
+#' (WTW) project, as [write_wtw_sparse_project()] writes it, for a scripted
+#' solve: one matrix of layers by planning units for each type, as
+#' prioritizr and wheretowork's `min_set_result()` take them.
+#'
+#' @param wtw_dir The sparse project folder: a single folder path, as for
+#'   [read_wtw_sparse_project()].
+#' @param layers The project's layer table. The default,
+#'   `read_wtw_sparse_project(wtw_dir)`, reads it; give it to load from a
+#'   table already read. It needs the columns `file`, `row`, `name` and
+#'   `type`, and is checked as [read_wtw_sparse_project()] checks it.
+#' @param names The layers to load: `NULL` (the default) for all, or a
+#'   character vector of names from `layers$name`, in any order.
+#'
+#' @section Method:
+#' 1. **Planning units**: `pu_cells.rds` is read; `n`, its length, is the
+#'    number of planning units. It must be a vector of numbers with no
+#'    missing value.
+#' 2. **Boundary**: `boundary.rds` is read and must be `n` by `n`. It is
+#'    returned as written: a `Matrix::dsCMatrix` in metres.
+#' 3. **Matrices**: each file in `unique(layers$file)` that holds a layer in
+#'    `names` is read whole, one at a time, then freed; a file with no
+#'    layer in `names` is not read (nor checked). Each file read must be a
+#'    `Matrix::dgCMatrix` with `n` columns and the row names of its
+#'    `layers` rows in `row` order, no more and no fewer. Its rows in
+#'    `names` are kept, by `type`.
+#' 4. **Binding**: each type's kept rows are bound ([rbind()]) in the
+#'    order of `layers`' files (first appearance), then `row`. A type with
+#'    no layer kept is a 0-row `dgCMatrix` with `n` columns.
+#'
+#' Values are returned as written: no rule is applied, and goals, which are
+#' in `layers`, are not range-checked (ADR 0037). Memory: the kept rows,
+#' plus the largest file read, plus the boundary; nationally the species
+#' file `ncc_sdm` alone is about 10 GB.
+#'
+#' @return A list:
+#'   - `theme`, `weight`, `include` and `exclude`: `Matrix::dgCMatrix`,
+#'     layers by planning units, with the layers' names as row names (`NULL`
+#'     for 0 rows) and no column names; column `j` is planning unit `j`;
+#'   - `boundary`: `boundary.rds`, planning units by planning units, in
+#'     metres; off the diagonal the length of the edge two planning units
+#'     share, on it each planning unit's perimeter;
+#'   - `pu_cells`: `pu_cells.rds`, the template cell number of each
+#'     planning unit.
+#'
+#' @family wtw
+#' @seealso [read_wtw_sparse_project()] for the layer table;
+#'   [write_wtw_sparse_project()], which writes the project.
+#' @export
+#'
+#' @examples
+#' # A sparse project of the species and weight layers of a small
+#' # NAT_DATA-like folder, for an AOI (see write_wtw_sparse_project())
+#' natdata_dir <- system.file("extdata", "natdata", package = "constechr")
+#' aoi <- system.file("extdata", "aoi.gpkg", package = "constechr")
+#' project_dir <- file.path(tempdir(), "wtw_sparse_load")
+#'
+#' if (requireNamespace("prioritizr", quietly = TRUE) &&
+#'   requireNamespace("readxl", quietly = TRUE)) {
+#'   layers <- read_natdata_metadata(natdata_dir)
+#'   keep <- layers$type == "weight" | layers$file_name == "features.rds"
+#'   create_wtw_planning_units(aoi, natdata_dir, project_dir)
+#'   rij <- extract_wtw_natdata_sparse(
+#'     natdata_dir, project_dir,
+#'     layers = layers[keep, ], progress = NULL
+#'   )
+#'   metadata <- wtw_layer_metadata(
+#'     data.frame(
+#'       file = rij$metadata_file, subdir = rij$subdir,
+#'       n_values = rij$n_values, max = rij$max, product_id = rij$product_id
+#'     ),
+#'     read_natdata_metadata(natdata_dir, active_only = FALSE),
+#'     read_natdata_species_metadata(natdata_dir)
+#'   )
+#'   write_wtw_sparse_project(project_dir, metadata)
+#'
+#'   wtw_dir <- file.path(project_dir, "wtw")
+#'   x <- load_wtw_sparse_matrices(wtw_dir)
+#'   lapply(x[c("theme", "weight", "include", "exclude")], dim)
+#'
+#'   # Only some layers, from a table already read
+#'   table <- read_wtw_sparse_project(wtw_dir)
+#'   x <- load_wtw_sparse_matrices(wtw_dir, table, names = table$name[1])
+#'   rownames(x$theme)
+#' }
+load_wtw_sparse_matrices <- function(wtw_dir,
+                                     layers = read_wtw_sparse_project(wtw_dir),
+                                     names = NULL) {
+  call <- environment()
+  check_wtw_dir(wtw_dir, call)
+  if (!is.data.frame(layers)) {
+    cli::cli_abort(
+      "{.arg layers} must be a data frame, such as
+      {.fn read_wtw_sparse_project} returns, not
+      {.obj_type_friendly {layers}}.",
+      call = call
+    )
+  }
+  layers <- check_sparse_project_layers(
+    layers, wtw_dir, "{.arg layers}", call,
+    columns = c("file", "row", "name", "type")
+  )
+  if (is.null(names)) {
+    keep <- rep(TRUE, nrow(layers))
+  } else {
+    if (!is.character(names) || anyNA(names)) {
+      cli::cli_abort(
+        "{.arg names} must be {.code NULL} or a character vector of layer
+        names, not {.obj_type_friendly {names}}.",
+        call = call
+      )
+    }
+    unknown <- setdiff(names, layers$name)
+    if (length(unknown) > 0) {
+      cli::cli_abort(
+        c(
+          "{.arg names} must be names of {.arg layers}.",
+          "x" = "Unknown: {.val {unknown}}."
+        ),
+        call = call
+      )
+    }
+    keep <- layers$name %in% names
+  }
+
+  pu_path <- file.path(wtw_dir, "pu_cells.rds")
+  pu_cells <- readRDS(pu_path)
+  if (!is.numeric(pu_cells) || !is.null(dim(pu_cells)) || anyNA(pu_cells)) {
+    cli::cli_abort(
+      "{.file {pu_path}} must hold a vector of cell numbers with no missing
+      value.",
+      call = call
+    )
+  }
+  n <- length(pu_cells)
+  bm_path <- file.path(wtw_dir, "boundary.rds")
+  boundary <- readRDS(bm_path)
+  if (!identical(as.numeric(dim(boundary)), as.numeric(c(n, n)))) {
+    cli::cli_abort(
+      c(
+        "{.file {bm_path}} must be {n} by {n}, one row and column per
+        planning unit of {.file pu_cells.rds}.",
+        "x" = "Its dimensions: {.val {if (is.null(dim(boundary))) 'none' else
+        dim(boundary)}}."
+      ),
+      call = call
+    )
+  }
+
+  types <- c("theme", "weight", "include", "exclude")
+  pieces <- stats::setNames(rep(list(list()), length(types)), types)
+  for (file in unique(layers$file)) {
+    part <- which(layers$file == file)
+    part <- part[order(layers$row[part])]
+    if (!any(keep[part])) {
+      next
+    }
+    path <- file.path(wtw_dir, file)
+    rij <- readRDS(path)
+    ok <- inherits(rij, "dgCMatrix") && ncol(rij) == n &&
+      identical(rownames(rij), layers$name[part])
+    if (!ok) {
+      cli::cli_abort(
+        c(
+          "The matrix {.file {path}} does not match {.file layers.csv} and
+          {.file pu_cells.rds}.",
+          "i" = "It must be a {.cls dgCMatrix} with {n} column{?s}, one per
+          planning unit, and the row names {.file layers.csv} gives its rows,
+          in {.field row} order."
+        ),
+        call = call
+      )
+    }
+    for (type in types) {
+      rows <- keep[part] & layers$type[part] == type
+      if (any(rows)) {
+        pieces[[type]][[length(pieces[[type]]) + 1]] <-
+          rij[which(rows), , drop = FALSE]
+      }
+    }
+    rm(rij)
+    gc()
+  }
+  out <- lapply(pieces, function(x) {
+    if (length(x) == 0) {
+      return(Matrix::sparseMatrix(
+        i = integer(), j = integer(), x = numeric(), dims = c(0L, n)
+      ))
+    }
+    if (length(x) == 1) x[[1]] else do.call(rbind, x)
+  })
+  c(out, list(boundary = boundary, pu_cells = pu_cells))
+}
+
+#' Check a sparse project folder argument
+#'
+#' @param wtw_dir The value given.
+#' @param call The environment that errors name.
+#' @return `wtw_dir`, invisibly; an error if it is not a single path to an
+#'   existing folder.
+#' @noRd
+check_wtw_dir <- function(wtw_dir, call) {
+  if (!assertthat::is.string(wtw_dir) || is.na(wtw_dir) || !nzchar(wtw_dir)) {
+    cli::cli_abort(
+      "{.arg wtw_dir} must be a single folder path, not
+      {.obj_type_friendly {wtw_dir}}.",
+      call = call
+    )
+  }
+  if (!dir.exists(wtw_dir)) {
+    cli::cli_abort(
+      c(
+        "{.arg wtw_dir} must be an existing folder.",
+        "x" = "{.file {wtw_dir}} does not exist or is a file."
+      ),
+      call = call
+    )
+  }
+  invisible(wtw_dir)
+}
+
+#' Type and check the layer table of a sparse project
+#'
+#' @param layers The table: read as text from `layers.csv`, or a data frame
+#'   given; only its text columns are typed.
+#' @param wtw_dir The sparse project folder.
+#' @param where What errors call the table: a file path, or cli markup
+#'   such as `"{.arg layers}"`.
+#' @param call The environment that errors name.
+#' @param columns The columns it must have.
+#' @return `layers`, typed as `write_wtw_sparse_project()` returns its table,
+#'   with row names 1 to n; an error if a check fails.
+#' @noRd
+check_sparse_project_layers <- function(layers, wtw_dir, where, call,
+                                        columns = c(
+                                          "file", "row", "name", "type",
+                                          "theme", "goal"
+                                        )) {
+  what <- if (grepl("{", where, fixed = TRUE)) where else "{.file {where}}"
+  abort <- function(message, bullets) {
+    cli::cli_abort(
+      c(paste(what, message), bullets),
+      call = call, .envir = parent.frame()
+    )
+  }
+  absent <- setdiff(columns, names(layers))
+  if (length(absent) > 0) {
+    abort(
+      "must have the columns of a sparse project's {.file layers.csv}.",
+      c("x" = "Missing column{?s}: {.field {absent}}.")
+    )
+  }
+  numbers <- list(
+    row = "integer", n_pu = "integer", n_values = "integer",
+    goal = "double", total = "double", min_nonzero = "double",
+    max = "double"
+  )
+  for (column in intersect(names(numbers), names(layers))) {
+    v <- layers[[column]]
+    if (is.character(v)) {
+      num <- suppressWarnings(as.numeric(v))
+      bad <- which(!is.na(v) & is.na(num))
+    } else if (is.numeric(v)) {
+      num <- as.numeric(v)
+      bad <- integer()
+    } else {
+      num <- rep(NA_real_, length(v))
+      bad <- which(!is.na(v))
+    }
+    if (numbers[[column]] == "integer") {
+      bad <- union(bad, which(!is.na(num) & num != round(num)))
+    }
+    if (length(bad) > 0) {
+      abort(
+        "must have numbers in {.field {column}}.",
+        c("x" = "Not {?a number/numbers}: row{?s} {bad}.")
+      )
+    }
+    layers[[column]] <- if (numbers[[column]] == "integer") {
+      as.integer(num)
+    } else {
+      num
+    }
+  }
+
+  missing_name <- which(is.na(layers$name) | !nzchar(layers$name))
+  if (length(missing_name) > 0) {
+    abort(
+      "must name every layer.",
+      c("x" = "No {.field name}: row{?s} {missing_name}.")
+    )
+  }
+  repeated <- unique(layers$name[duplicated(layers$name)])
+  if (length(repeated) > 0) {
+    abort(
+      "must have unique layer names.",
+      c("x" = "Repeated: {.val {repeated}}.")
+    )
+  }
+  types <- c("theme", "weight", "include", "exclude")
+  bad_type <- which(is.na(layers$type) | !layers$type %in% types)
+  if (length(bad_type) > 0) {
+    abort(
+      "must have a {.field type} of {.or {.val {types}}}.",
+      c(
+        "x" = "Not one of them: {.val {layers$name[bad_type]}} ({.val
+        {layers$type[bad_type]}})."
+      )
+    )
+  }
+  if (anyNA(layers$file) || anyNA(layers$row)) {
+    abort(
+      "must give every layer's {.field file} and {.field row}.",
+      c(
+        "x" = "Missing for {.val {layers$name[is.na(layers$file) |
+        is.na(layers$row)]}}."
+      )
+    )
+  }
+  files <- unique(layers$file)
+  absent_files <- files[!file.exists(file.path(wtw_dir, files))]
+  if (length(absent_files) > 0) {
+    abort(
+      "lists matrix files that do not exist in {.arg wtw_dir}.",
+      c("x" = "Missing: {.file {absent_files}}.")
+    )
+  }
+  bad_rows <- files[vapply(files, function(f) {
+    rows <- layers$row[layers$file == f]
+    !identical(sort(rows), seq_along(rows))
+  }, logical(1))]
+  if (length(bad_rows) > 0) {
+    abort(
+      "must number each file's rows 1 to n, once each.",
+      c("x" = "Not so for {.file {bad_rows}}.")
+    )
+  }
+  rownames(layers) <- NULL
+  layers
+}

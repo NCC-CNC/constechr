@@ -53,6 +53,8 @@ Other wtw:
 \code{\link[=create_wtw_project_folder]{create_wtw_project_folder()}},
 \code{\link[=extract_wtw_natdata]{extract_wtw_natdata()}},
 \code{\link[=extract_wtw_natdata_sparse]{extract_wtw_natdata_sparse()}},
+\code{\link[=load_wtw_sparse_matrices]{load_wtw_sparse_matrices()}},
+\code{\link[=read_wtw_sparse_project]{read_wtw_sparse_project()}},
 \code{\link[=write_wtw_sparse_project]{write_wtw_sparse_project()}},
 \code{\link[=wtw_layer_metadata]{wtw_layer_metadata()}},
 \code{\link[=wtw_metadata_legends]{wtw_metadata_legends()}},

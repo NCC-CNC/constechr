@@ -1,5 +1,16 @@
 <!-- markdownlint-disable-file MD025 -->
 
+# constechr (development version)
+
+## New features
+
+- `read_wtw_sparse_project()` reads and checks the layer table of a
+  sparse WTW project, and `load_wtw_sparse_matrices()` loads its
+  matrices by type (`theme`, `weight`, `include`, `exclude`), with the
+  boundary and planning units, checking each file against `layers.csv`
+  as it reads it. They are for wtw-solve and other tools that solve with
+  the sparse project (#186, ADR 0037).
+
 # constechr 0.6.0
 
 A minor release that trims the sparse WTW project to what a scripted
