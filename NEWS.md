@@ -1,15 +1,21 @@
 <!-- markdownlint-disable-file MD025 -->
 
-# constechr (development version)
+# constechr 0.6.0
+
+A minor release that trims the sparse WTW project to what a scripted
+solve uses (#180, #182). Tools install it with
+`pak::pak("NCC-CNC/constechr@v0.6.0")`. No arguments change; two output
+files and ten `layers.csv` columns of `write_wtw_sparse_project()` are
+removed, which 0.x allows in a minor release (ADR 0004). The matrices,
+their values and goals, `dropped_layers.csv`, the planning units and
+`boundary.rds` are unchanged.
 
 ## Breaking changes
 
 - `write_wtw_sparse_project()` no longer writes `groups.csv` or
   `format_version.txt` (#180, ADR 0035). `layers.csv` lists the matrices
   in its `file` column, so a reader loads `unique(layers$file)` in place
-  of `groups.csv`'s `file`. The matrices, `layers.csv`,
-  `dropped_layers.csv`, the planning units and `boundary.rds` are
-  unchanged.
+  of `groups.csv`'s `file`.
 - `write_wtw_sparse_project()`'s `layers.csv` and returned table keep
   only the columns a scripted solve uses: `group`, `file`, `row`, `name`,
   `type`, `theme`, `goal`, `metadata_file` and the statistics (#182, ADR
