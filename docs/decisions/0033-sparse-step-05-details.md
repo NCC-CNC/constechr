@@ -2,7 +2,8 @@
 
 ## Status
 
-Accepted (issue #163, 2026-12-04)
+Accepted (issue #163, 2026-12-04); decisions 3 and 5 amended by ADR 0035
+(issue #180, 2026-12-10): `groups.csv` is no longer written.
 
 ## Context
 
