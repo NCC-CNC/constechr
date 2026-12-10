@@ -23,7 +23,7 @@ full brief.
 
 ## Project status
 
-v0.5.1 is released: every function planned for v0.2.0 is built, documented
+v0.6.0 is released: every function planned for v0.2.0 is built, documented
 and tested on `main` (reading vector layers, reading, rasterizing and aligning
 AOIs, polygonizing rasters, rij matrix helpers, extracting and writing
 layers, and the NAT_DATA and WTW use-case functions), with design choices
@@ -36,7 +36,10 @@ sparse format of the WTW data prep, for an AOI or national, with the
 rules it shares with the standard format, step 04's metadata rules
 included (`docs/design/02_sparse-wtw-inputs.md`, ADR 0031). v0.5.1
 (issue #165) made raster writes round exactly on Windows, as
-`convert_to_datatype()` does. Area methods and summary functions (issues
+`convert_to_datatype()` does. v0.6.0 (issues #180 and #182) trimmed the
+sparse project to what a scripted solve uses: no `groups.csv` or
+`format_version.txt`, and `layers.csv` without the display fields (ADRs
+0035 and 0036). Area methods and summary functions (issues
 30, 31 and 35) were dropped as speculative; any that a tool needs later gets its own issue.
 `docs/design/01_wtw-data-prep2_inventory.md` maps the functions to
 wtw-data-prep2.
