@@ -1,6 +1,11 @@
 <!-- markdownlint-disable-file MD025 -->
 
-# constechr (development version)
+# constechr 0.7.0
+
+A minor release that adds readers of the sparse WTW project, for
+wtw-solve and other tools that solve with it (#186). Tools install it
+with `pak::pak("NCC-CNC/constechr@v0.7.0")`. No existing function
+changes.
 
 ## New features
 
