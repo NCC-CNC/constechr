@@ -1,5 +1,24 @@
 # Changelog
 
+## constechr 0.7.0
+
+A minor release that adds readers of the sparse WTW project, for
+wtw-solve and other tools that solve with it
+([\#186](https://github.com/NCC-CNC/constechr/issues/186)). Tools
+install it with `pak::pak("NCC-CNC/constechr@v0.7.0")`. No existing
+function changes.
+
+### New features
+
+- [`read_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/read_wtw_sparse_project.md)
+  reads and checks the layer table of a sparse WTW project, and
+  [`load_wtw_sparse_matrices()`](https://ncc-cnc.github.io/constechr/reference/load_wtw_sparse_matrices.md)
+  loads its matrices by type (`theme`, `weight`, `include`, `exclude`),
+  with the boundary and planning units, checking each file against
+  `layers.csv` as it reads it. They are for wtw-solve and other tools
+  that solve with the sparse project
+  ([\#186](https://github.com/NCC-CNC/constechr/issues/186), ADR 0037).
+
 ## constechr 0.6.0
 
 A minor release that trims the sparse WTW project to what a scripted

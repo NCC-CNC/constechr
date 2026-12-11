@@ -12,15 +12,15 @@ rules), and tests with known answers hold that method in place.
 
 ## Status
 
-The current release is v0.6.0: reading vector layers, reading,
+The current release is v0.7.0: reading vector layers, reading,
 rasterizing and aligning AOIs, polygonizing rasters, geodesic boundary
 matrices of lat/long rasters, rij matrix helpers, extracting and writing
 layers, and the NAT_DATA and Where To Work (WTW) functions for
 wtw-data-prep2’s steps, in its standard format or its sparse format for
-scripted WTW workflows (an AOI or national). The function reference for
-the latest release is at <https://ncc-cnc.github.io/constechr/>. See
-`NEWS.md` for what each release changed,
-`docs/design/00_project_brief.md` for the scope and
+scripted WTW workflows (an AOI or national), with readers of the sparse
+project for wtw-solve. The function reference for the latest release is
+at <https://ncc-cnc.github.io/constechr/>. See `NEWS.md` for what each
+release changed, `docs/design/00_project_brief.md` for the scope and
 `docs/design/01_wtw-data-prep2_inventory.md` for how the functions map
 to wtw-data-prep2.
 
@@ -31,7 +31,7 @@ pins the version it was built and tested with:
 
 \
 `# install.packages("pak")`\
-`pak``::`[`pak`](https://pak.r-lib.org/reference/pak.html)`(``"NCC-CNC/constechr@v0.6.0"``)`
+`pak``::`[`pak`](https://pak.r-lib.org/reference/pak.html)`(``"NCC-CNC/constechr@v0.7.0"``)`
 
 In a project that uses renv, run `renv::snapshot()` afterwards to record
 the version in `renv.lock`.
@@ -201,6 +201,10 @@ layer metadata.
   : Extract NAT_DATA layers into a Where To Work project
 - [`extract_wtw_natdata_sparse()`](https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.md)
   : Extract NAT_DATA layers into sparse Where To Work inputs
+- [`load_wtw_sparse_matrices()`](https://ncc-cnc.github.io/constechr/reference/load_wtw_sparse_matrices.md)
+  : Load the matrices of a sparse Where To Work project
+- [`read_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/read_wtw_sparse_project.md)
+  : Read and check the layer table of a sparse Where To Work project
 - [`write_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/write_wtw_sparse_project.md)
   : Write a sparse Where To Work project from sparse layers and metadata
 - [`wtw_layer_metadata()`](https://ncc-cnc.github.io/constechr/reference/wtw_layer_metadata.md)

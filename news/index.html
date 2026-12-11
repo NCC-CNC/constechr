@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">constechr</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.6.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.7.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,9 +29,18 @@
   <main id="main" class="col-md-9"><div class="page-header">
 
       <h1>Changelog</h1>
-      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.6.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
+      <small>Source: <a href="https://github.com/NCC-CNC/constechr/blob/v0.7.0/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.7.0" id="constechr-070">constechr 0.7.0<a class="anchor" aria-label="anchor" href="#constechr-070"></a></h2>
+<p>A minor release that adds readers of the sparse WTW project, for wtw-solve and other tools that solve with it (<a href="https://github.com/NCC-CNC/constechr/issues/186" class="external-link">#186</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.7.0")</code>. No existing function changes.</p>
+<div class="section level3">
+<h3 id="new-features-0-7-0">New features<a class="anchor" aria-label="anchor" href="#new-features-0-7-0"></a></h3>
+<ul><li>
+<code><a href="../reference/read_wtw_sparse_project.html">read_wtw_sparse_project()</a></code> reads and checks the layer table of a sparse WTW project, and <code><a href="../reference/load_wtw_sparse_matrices.html">load_wtw_sparse_matrices()</a></code> loads its matrices by type (<code>theme</code>, <code>weight</code>, <code>include</code>, <code>exclude</code>), with the boundary and planning units, checking each file against <code>layers.csv</code> as it reads it. They are for wtw-solve and other tools that solve with the sparse project (<a href="https://github.com/NCC-CNC/constechr/issues/186" class="external-link">#186</a>, ADR 0037).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.6.0" id="constechr-060">constechr 0.6.0<a class="anchor" aria-label="anchor" href="#constechr-060"></a></h2>
 <p>A minor release that trims the sparse WTW project to what a scripted solve uses (<a href="https://github.com/NCC-CNC/constechr/issues/180" class="external-link">#180</a>, <a href="https://github.com/NCC-CNC/constechr/issues/182" class="external-link">#182</a>). Tools install it with <code>pak::pak("NCC-CNC/constechr@v0.6.0")</code>. No arguments change; two output files and ten <code>layers.csv</code> columns of <code><a href="../reference/write_wtw_sparse_project.html">write_wtw_sparse_project()</a></code> are removed, which 0.x allows in a minor release (ADR 0004). The matrices, their values and goals, <code>dropped_layers.csv</code>, the planning units and <code>boundary.rds</code> are unchanged.</p>

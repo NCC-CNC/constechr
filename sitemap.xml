@@ -20,6 +20,7 @@
 <url><loc>https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/geodesic_boundary_matrix.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/index.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/load_wtw_sparse_matrices.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/natdata_template.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/polygonize_raster.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/rasterize_aoi.html</loc></url>
@@ -28,6 +29,7 @@
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_natdata_metadata.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_natdata_species_metadata.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/read_rij_matrix.html</loc></url>
+<url><loc>https://ncc-cnc.github.io/constechr/reference/read_wtw_sparse_project.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/rij_layer_stats.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/rij_matrix_to_raster.html</loc></url>
 <url><loc>https://ncc-cnc.github.io/constechr/reference/write_raster_file.html</loc></url>

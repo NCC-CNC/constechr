@@ -81,6 +81,10 @@ layer metadata.
   : Extract NAT_DATA layers into a Where To Work project
 - [`extract_wtw_natdata_sparse()`](https://ncc-cnc.github.io/constechr/reference/extract_wtw_natdata_sparse.md)
   : Extract NAT_DATA layers into sparse Where To Work inputs
+- [`load_wtw_sparse_matrices()`](https://ncc-cnc.github.io/constechr/reference/load_wtw_sparse_matrices.md)
+  : Load the matrices of a sparse Where To Work project
+- [`read_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/read_wtw_sparse_project.md)
+  : Read and check the layer table of a sparse Where To Work project
 - [`write_wtw_sparse_project()`](https://ncc-cnc.github.io/constechr/reference/write_wtw_sparse_project.md)
   : Write a sparse Where To Work project from sparse layers and metadata
 - [`wtw_layer_metadata()`](https://ncc-cnc.github.io/constechr/reference/wtw_layer_metadata.md)
