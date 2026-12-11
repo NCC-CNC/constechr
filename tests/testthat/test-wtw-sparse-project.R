@@ -734,3 +734,198 @@ test_that("the sparse project equals step 05 on the standard format (parity)", {
     )
   }
 })
+
+# read_wtw_sparse_project() and load_wtw_sparse_matrices(), the readers of
+# the sparse project, on the hand-built project above.
+#
+# wtw-solve reads a sparse project with them, and relies on (ADR 0029):
+# read_wtw_sparse_project() returning layers.csv typed as
+# write_wtw_sparse_project() returns it (`goal` a number, `NA` where
+# missing; `theme` text); load_wtw_sparse_matrices() returning
+# list(theme, weight, include, exclude, boundary, pu_cells), each type a
+# dgCMatrix with the layers' names as row names and one column per
+# planning unit, 0-row for a type with no layer; `names` keeping only
+# those layers; and both stopping on a project that does not match its
+# layers.csv. Goal ranges and planning-unit area are wtw-solve's own.
+
+test_that("read_wtw_sparse_project() returns layers.csv typed (wtw-solve)", {
+  skip_if_not_installed("prioritizr")
+  project <- sparse_rij_dir()
+  table <- suppressWarnings(
+    write_wtw_sparse_project(project, sparse_metadata())
+  )
+  x <- read_wtw_sparse_project(file.path(project, "wtw"))
+  expect_identical(x, table)
+  expect_type(x$goal, "double")
+  expect_identical(x$goal, c(0.5, 0.25, NA, NA, NA, NA))
+  expect_identical(x$theme, c("Species", "Species", NA, NA, NA, NA))
+  expect_type(x$row, "integer")
+
+  # No layer left: an empty table, typed
+  groups <- sparse_groups()["weight_carbon"]
+  groups$weight_carbon$rij <- groups$weight_carbon$rij["W_sum0", ,
+    drop = FALSE
+  ]
+  project <- sparse_rij_dir(groups = groups)
+  table <- suppressWarnings(
+    write_wtw_sparse_project(project, sparse_metadata()[6, ])
+  )
+  expect_identical(read_wtw_sparse_project(file.path(project, "wtw")), table)
+})
+
+test_that("load_wtw_sparse_matrices() gives the matrices by type (wtw-solve)", {
+  skip_if_not_installed("prioritizr")
+  wtw_dir <- file.path(run_sparse_project(), "wtw")
+  x <- load_wtw_sparse_matrices(wtw_dir)
+  expect_named(
+    x, c("theme", "weight", "include", "exclude", "boundary", "pu_cells")
+  )
+  for (type in c("theme", "weight", "include", "exclude")) {
+    expect_s4_class(x[[type]], "dgCMatrix")
+    expect_identical(ncol(x[[type]]), 5L)
+    expect_null(colnames(x[[type]]))
+  }
+  # Known answer: the final values of each type's layers
+  as_values <- function(m) {
+    out <- as.matrix(m)
+    dimnames(out) <- list(rownames(m), NULL)
+    out
+  }
+  expect_identical(
+    as_values(x$theme),
+    rbind(T_sp_c = c(2, 1, 0, 0, 0), T_sp_a = c(1, 0, 0, 1, 1))
+  )
+  expect_identical(
+    as_values(x$weight),
+    rbind(W_carbon = c(0, 0, 2.5, 4, 0), W_neg = c(0, 0, 0, 0, 0))
+  )
+  expect_identical(as_values(x$include), rbind(I_pa = c(0, 0, 1, 1, 1)))
+  expect_identical(as_values(x$exclude), rbind(E_low = c(0, 0, 0, 0, 0)))
+  expect_identical(x$boundary, readRDS(file.path(wtw_dir, "boundary.rds")))
+  expect_identical(dim(x$boundary), c(5L, 5L))
+  expect_identical(x$boundary[1, 1], 4000)
+  expect_identical(x$pu_cells, c(1L, 2L, 4L, 5L, 6L))
+})
+
+test_that("load_wtw_sparse_matrices() keeps the named layers (wtw-solve)", {
+  skip_if_not_installed("prioritizr")
+  wtw_dir <- file.path(run_sparse_project(), "wtw")
+  layers <- read_wtw_sparse_project(wtw_dir)
+  x <- load_wtw_sparse_matrices(wtw_dir, layers, names = c("I_pa", "T_sp_a"))
+  expect_identical(rownames(x$theme), "T_sp_a")
+  expect_identical(as.numeric(x$theme), c(1, 0, 0, 1, 1))
+  expect_identical(rownames(x$include), "I_pa")
+  # Types with none are 0-row dgCMatrix with one column per planning unit
+  for (type in c("weight", "exclude")) {
+    expect_s4_class(x[[type]], "dgCMatrix")
+    expect_identical(dim(x[[type]]), c(0L, 5L))
+    expect_null(rownames(x[[type]]))
+  }
+
+  # A file with no named layer is not read
+  saveRDS("not a matrix", file.path(wtw_dir, "weight_carbon.rds"))
+  expect_no_error(load_wtw_sparse_matrices(wtw_dir, layers, names = "I_pa"))
+  expect_error(
+    load_wtw_sparse_matrices(wtw_dir, layers, names = "W_neg"),
+    "does not match"
+  )
+  expect_error(
+    load_wtw_sparse_matrices(wtw_dir, layers, names = c("I_pa", "nope")),
+    "Unknown"
+  )
+  expect_error(
+    load_wtw_sparse_matrices(wtw_dir, layers, names = 1),
+    "must be `NULL` or a character vector"
+  )
+})
+
+test_that("read_wtw_sparse_project() checks the project", {
+  skip_if_not_installed("prioritizr")
+  wtw_dir <- file.path(run_sparse_project(), "wtw")
+  path <- file.path(wtw_dir, "layers.csv")
+  good <- utils::read.csv(path, colClasses = "character", na.strings = "")
+  rewrite <- function(x) {
+    utils::write.csv(x, path, row.names = FALSE, na = "")
+  }
+  expect_error(read_wtw_sparse_project(1), "single folder path")
+  expect_error(read_wtw_sparse_project(tempfile()), "existing folder")
+
+  x <- good
+  x$goal <- NULL
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "Missing column: goal")
+  x <- good
+  x$goal[1] <- "half"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "numbers in goal")
+  x <- good
+  x$row[2] <- "1.5"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "numbers in row")
+  x <- good
+  x$row[2] <- "3"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "rows 1 to n")
+  x <- good
+  x$name[2] <- "T_sp_c"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "Repeated")
+  x <- good
+  x$type[3] <- "cost"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "W_carbon")
+  x <- good
+  x$file[6] <- "exclude_other.rds"
+  rewrite(x)
+  expect_error(read_wtw_sparse_project(wtw_dir), "exclude_other.rds")
+
+  rewrite(good)
+  expect_no_error(read_wtw_sparse_project(wtw_dir))
+  file.remove(file.path(wtw_dir, "boundary.rds"))
+  expect_error(read_wtw_sparse_project(wtw_dir), "boundary.rds")
+})
+
+test_that("load_wtw_sparse_matrices() checks the matrices as it reads", {
+  skip_if_not_installed("prioritizr")
+  wtw_dir <- file.path(run_sparse_project(), "wtw")
+  layers <- read_wtw_sparse_project(wtw_dir)
+  load <- function(...) load_wtw_sparse_matrices(wtw_dir, layers, ...)
+  expect_error(
+    load_wtw_sparse_matrices(wtw_dir, layers = 1),
+    "must be a data frame"
+  )
+  expect_error(
+    load_wtw_sparse_matrices(wtw_dir, layers[c("file", "row", "name")]),
+    "Missing column: type"
+  )
+  # The checks of read_wtw_sparse_project() apply to a table given
+  x <- layers
+  x$type[1] <- "cost"
+  expect_error(load_wtw_sparse_matrices(wtw_dir, x), "T_sp_c")
+
+  path <- file.path(wtw_dir, "include_pa.rds")
+  rij <- readRDS(path)
+  saveRDS(rij[, 1:4, drop = FALSE], path)
+  expect_error(load(), "include_pa.rds.*does not match")
+  saveRDS(as.matrix(rij), path)
+  expect_error(load(), "does not match")
+  renamed <- rij
+  rownames(renamed) <- "I_other"
+  saveRDS(renamed, path)
+  expect_error(load(), "does not match")
+  saveRDS(rij, path)
+  expect_no_error(load())
+
+  # Rows out of order in layers.csv are a mismatch with the row names
+  x <- layers
+  x$row[1:2] <- 2:1
+  expect_error(load_wtw_sparse_matrices(wtw_dir, x), "does not match")
+
+  bm_path <- file.path(wtw_dir, "boundary.rds")
+  bm <- readRDS(bm_path)
+  saveRDS(bm[1:4, 1:4], bm_path)
+  expect_error(load(), "must be 5 by 5")
+  saveRDS(bm, bm_path)
+  saveRDS(c(1, NA, 4, 5, 6), file.path(wtw_dir, "pu_cells.rds"))
+  expect_error(load(), "no missing value")
+})

@@ -23,7 +23,7 @@ full brief.
 
 ## Project status
 
-v0.6.0 is released: every function planned for v0.2.0 is built, documented
+v0.7.0 is released: every function planned for v0.2.0 is built, documented
 and tested on `main` (reading vector layers, reading, rasterizing and aligning
 AOIs, polygonizing rasters, rij matrix helpers, extracting and writing
 layers, and the NAT_DATA and WTW use-case functions), with design choices
@@ -39,7 +39,9 @@ included (`docs/design/02_sparse-wtw-inputs.md`, ADR 0031). v0.5.1
 `convert_to_datatype()` does. v0.6.0 (issues #180 and #182) trimmed the
 sparse project to what a scripted solve uses: no `groups.csv` or
 `format_version.txt`, and `layers.csv` without the display fields (ADRs
-0035 and 0036). Area methods and summary functions (issues
+0035 and 0036). v0.7.0 (issue #186) added `read_wtw_sparse_project()`
+and `load_wtw_sparse_matrices()`, readers of the sparse project for
+wtw-solve (ADR 0037). Area methods and summary functions (issues
 30, 31 and 35) were dropped as speculative; any that a tool needs later gets its own issue.
 `docs/design/01_wtw-data-prep2_inventory.md` maps the functions to
 wtw-data-prep2.
